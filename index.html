@@ -1,0 +1,3544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Talk to Spirit</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230a0a0a'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='monospace' font-size='40' fill='%2333ff33'%3E%E2%97%89%3C/text%3E%3C/svg%3E">
+<style>
+/* ============================================================
+   TALK TO SPIRIT — standalone single-file HTML rebuild
+   Terminal / cosmic-horror visual language
+   ============================================================ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  background: #0a0a0a;
+  color: #33ff33;
+  font-family: 'Courier New', 'Lucida Console', Consolas, monospace;
+  width: 100vw;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+button { font-family: inherit; cursor: pointer; }
+input, textarea { font-family: inherit; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: rgba(0, 20, 0, 0.3); }
+::-webkit-scrollbar-thumb { background: rgba(51, 255, 51, 0.25); }
+::-webkit-scrollbar-thumb:hover { background: rgba(51, 255, 51, 0.5); }
+
+.app {
+  width: 100vw; min-height: 100vh; position: relative; overflow: hidden;
+}
+.wave-canvas {
+  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+  z-index: 0; pointer-events: none;
+}
+.overlay {
+  position: relative; z-index: 1; min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px 16px;
+}
+.overlay::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 1px, transparent 1px, transparent 3px);
+}
+.overlay::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.5) 100%);
+}
+
+/* ── Typography ── */
+.title {
+  font-size: 2.6rem; text-transform: uppercase; letter-spacing: 4px;
+  text-shadow: 0 0 10px rgba(51,255,51,0.6), 0 0 30px rgba(51,255,51,0.2);
+  margin-bottom: 12px; text-align: center;
+}
+.subtitle {
+  font-size: 0.85rem; letter-spacing: 2px; opacity: 0.6; margin-bottom: 16px;
+}
+.god-name {
+  font-size: 1.5rem; text-transform: uppercase; letter-spacing: 3px;
+  text-shadow: 0 0 8px rgba(51,255,51,0.5);
+}
+h2, h3 { font-weight: normal; letter-spacing: 2px; }
+
+/* ── Buttons ── */
+.btn, .primary-btn, .btn-small, .btn-icon, .battle-option-btn, .teach-btn, .move-select-btn, .spirit-tab {
+  background: transparent; color: #33ff33; border: 1px solid rgba(51,255,51,0.4);
+  padding: 10px 16px; letter-spacing: 1px; transition: all 0.15s;
+  text-transform: uppercase; font-size: 0.85rem;
+}
+.btn:hover, .primary-btn:hover, .btn-small:hover, .btn-icon:hover, .battle-option-btn:hover:not(:disabled), .teach-btn:hover:not(:disabled) {
+  border-color: #33ff33; background: rgba(51,255,51,0.08); box-shadow: 0 0 12px rgba(51,255,51,0.15);
+}
+.primary-btn {
+  background: #33ff33; color: #000; font-weight: bold; padding: 12px 20px; width: 100%;
+}
+.primary-btn:hover { background: #66ff66; box-shadow: 0 0 20px rgba(51,255,51,0.4); }
+.primary-btn:disabled, .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.btn-small {
+  padding: 6px 14px; font-size: 0.72rem; border-color: rgba(51,255,51,0.3);
+  color: rgba(51,255,51,0.8);
+}
+.btn-icon {
+  width: 36px; height: 36px; padding: 0; font-size: 1rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-color: rgba(51,255,51,0.25);
+}
+.btn-icon-active { border-color: #ffd700; color: #ffd700; box-shadow: 0 0 8px rgba(255,215,0,0.3); }
+
+/* ── Forms ── */
+.input-field {
+  width: 100%; padding: 10px 12px;
+  background: rgba(0,20,0,0.6); border: 1px solid rgba(51,255,51,0.3);
+  color: #33ff33; outline: none;
+}
+.input-field:focus { border-color: #33ff33; box-shadow: 0 0 8px rgba(51,255,51,0.15); }
+.input-field::placeholder { color: rgba(51,255,51,0.25); }
+.textarea { resize: vertical; min-height: 80px; }
+.form-group { margin-bottom: 18px; }
+.form-group label {
+  display: block; font-size: 0.78rem; text-transform: uppercase;
+  letter-spacing: 2px; margin-bottom: 6px; opacity: 0.8;
+}
+.form-group label::before { content: '> '; opacity: 0.6; }
+.suggestions {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+}
+.suggestion-chip {
+  background: transparent; color: rgba(51,255,51,0.7);
+  border: 1px solid rgba(51,255,51,0.2); padding: 4px 10px;
+  font-size: 0.75rem; transition: all 0.15s;
+}
+.suggestion-chip:hover { border-color: #33ff33; color: #33ff33; }
+.chip-active { border-color: #33ff33; color: #33ff33; background: rgba(51,255,51,0.08); }
+.selected-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.tag {
+  background: rgba(51,255,51,0.15); border: 1px solid #33ff33;
+  padding: 3px 10px; font-size: 0.75rem; cursor: pointer;
+}
+.error-text {
+  color: #ff3333; text-shadow: 0 0 8px rgba(255,51,51,0.3);
+  margin-top: 8px; font-size: 0.85rem;
+}
+
+/* ── BYOK key screen ── */
+.key-screen {
+  background: rgba(0,0,0,0.85); border: 1px solid #33ff33; padding: 32px;
+  max-width: 560px; width: 100%;
+  box-shadow: 0 0 15px rgba(51,255,51,0.1), inset 0 0 30px rgba(0,0,0,0.5);
+  position: relative;
+}
+.key-screen::before {
+  content: '> AUTHENTICATION REQUIRED'; display: block;
+  font-size: 0.7rem; opacity: 0.5; margin-bottom: 16px; letter-spacing: 2px;
+}
+.key-screen h1 { margin-bottom: 12px; }
+.key-screen .subtitle { margin-bottom: 24px; }
+.key-instructions {
+  font-size: 0.82rem; line-height: 1.6; opacity: 0.8; margin: 16px 0;
+}
+.key-instructions a { color: #33ff33; text-decoration: underline; }
+.key-instructions ol { padding-left: 18px; margin: 8px 0; }
+
+/* ── Create god screen ── */
+.create-god-screen { width: 100%; max-width: 640px; }
+.create-god-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 8px; gap: 12px;
+}
+.create-god-form {
+  background: rgba(0,0,0,0.85); border: 1px solid rgba(51,255,51,0.4);
+  padding: 28px; box-shadow: 0 0 15px rgba(51,255,51,0.05);
+  position: relative; margin-top: 12px;
+}
+.create-god-form::before {
+  content: '> ENTITY_CREATION_PROTOCOL v2.1';
+  display: block; font-size: 0.7rem; opacity: 0.5;
+  margin-bottom: 16px; letter-spacing: 2px;
+}
+.auto-generate-btn {
+  width: 100%; margin-bottom: 16px; padding: 10px;
+  border-style: dashed; opacity: 0.85;
+}
+.create-btn { margin-top: 8px; }
+
+/* ── Chat screen ── */
+.chat-screen {
+  width: 100%; max-width: 1280px; min-height: 90vh;
+  display: flex; flex-direction: column;
+}
+.chat-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 14px 18px; background: rgba(0,5,0,0.7);
+  border: 1px solid rgba(51,255,51,0.25); flex-wrap: wrap;
+}
+.god-identity { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.god-domain { font-size: 0.75rem; opacity: 0.6; letter-spacing: 1px; }
+.bond-display {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 4px 14px; border-left: 1px solid rgba(51,255,51,0.2);
+  border-right: 1px solid rgba(51,255,51,0.2);
+  transition: all 0.3s;
+}
+.bond-display.bond-flash {
+  background: rgba(51,255,51,0.18); box-shadow: 0 0 16px rgba(51,255,51,0.4);
+}
+.bond-level-number {
+  font-size: 1.6rem; color: #33ff33;
+  text-shadow: 0 0 8px rgba(51,255,51,0.6);
+}
+.bond-label { font-size: 0.6rem; letter-spacing: 2px; opacity: 0.6; }
+.bond-bar-track {
+  width: 100px; height: 4px; background: rgba(0,30,0,0.6);
+  border: 1px solid rgba(51,255,51,0.2); margin-top: 2px;
+}
+.bond-bar-fill {
+  height: 100%; background: #33ff33;
+  box-shadow: 0 0 4px rgba(51,255,51,0.5); transition: width 0.5s ease;
+}
+.bond-milestone { font-size: 0.55rem; opacity: 0.5; letter-spacing: 1px; margin-top: 2px; }
+.header-actions { display: flex; gap: 6px; position: relative; }
+.dropdown-menu {
+  position: absolute; top: 46px; right: 0;
+  background: rgba(0,5,0,0.97); border: 1px solid rgba(51,255,51,0.4);
+  z-index: 100; min-width: 200px;
+}
+.dropdown-menu button {
+  display: block; width: 100%; text-align: left;
+  background: none; border: none; color: #33ff33;
+  padding: 10px 16px; border-bottom: 1px solid rgba(51,255,51,0.08);
+  font-size: 0.78rem; cursor: pointer;
+}
+.dropdown-menu button::before { content: '> '; opacity: 0.6; }
+.dropdown-menu button:hover { background: rgba(51,255,51,0.08); }
+
+.chat-body {
+  display: flex; flex: 1; gap: 16px; margin-top: 16px;
+  align-items: stretch; min-height: 60vh;
+}
+.portrait-panel {
+  background: rgba(2,2,5,0.9);
+  border: 1px solid rgba(180,80,220,0.25);
+  border-top: 2px solid rgba(255,85,255,0.4);
+  width: 360px; min-width: 280px; flex-shrink: 0;
+  padding: 12px;
+  box-shadow: inset 0 0 30px rgba(128,0,128,0.05), 0 0 15px rgba(255,85,255,0.05);
+  display: flex; flex-direction: column;
+}
+.portrait-panel-light { background: #e8e0ec; color: #2a0a3a; }
+.portrait-panel-light .portrait-art { color: #2a0a3a; }
+.portrait-header {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 0.7rem; opacity: 0.6; margin-bottom: 8px; letter-spacing: 1px;
+}
+.portrait-mode-toggle {
+  background: none; border: 1px solid rgba(255,85,255,0.3);
+  color: rgba(255,85,255,0.7); padding: 2px 8px; font-size: 0.7rem;
+}
+.portrait-loading { padding: 20px 0; opacity: 0.6; font-size: 0.8rem; }
+.portrait-art {
+  font-family: 'Courier New', Consolas, monospace;
+  font-size: 0.65rem; line-height: 0.78rem;
+  white-space: pre; color: #33ff33;
+  text-shadow: 0 0 4px rgba(51,255,51,0.25), 0 0 12px rgba(255,85,255,0.08);
+  text-align: center; overflow: hidden;
+}
+.portrait-hidden-note {
+  margin-top: 12px; font-size: 0.65rem; opacity: 0.5;
+  letter-spacing: 1px; line-height: 1.5; font-style: italic;
+}
+
+.messages-container {
+  flex: 1; padding: 16px; overflow-y: auto; max-height: 65vh;
+  background: rgba(0,5,0,0.4); border: 1px solid rgba(51,255,51,0.15);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.message {
+  padding: 8px 12px; animation: typeIn 0.2s ease;
+  font-size: 0.9rem; line-height: 1.5; max-width: 78%;
+}
+.message-label {
+  font-size: 0.62rem; text-transform: uppercase; letter-spacing: 2px;
+  margin-bottom: 3px; opacity: 0.5;
+}
+.message-god {
+  align-self: flex-start; background: rgba(0,20,0,0.5);
+  border-left: 2px solid rgba(51,255,51,0.5);
+}
+.message-god .message-label::before { content: '// '; }
+.message-user {
+  align-self: flex-end; background: rgba(0,10,0,0.4);
+  border-right: 2px solid rgba(51,255,51,0.25);
+}
+.message-user .message-label::before { content: '$ '; }
+.message-system {
+  align-self: center; background: rgba(30,0,0,0.4);
+  border-left: 2px solid rgba(255,51,51,0.4); color: #ff5555;
+}
+.message-system .message-label::before { content: '! '; }
+.message-whisper {
+  opacity: 0.18; font-style: italic; letter-spacing: 2px;
+  transition: opacity 0.3s;
+}
+.message-whisper:hover { opacity: 0.7; }
+.message-whisper .message-label::after { content: ' [WHISPER]'; opacity: 0.7; }
+.message-phantom {
+  background: rgba(20,0,0,0.5); border-left-color: #ff3333;
+  color: #ff5555; animation: phantomFade 5s ease forwards;
+}
+.typing { display: inline-flex; gap: 4px; padding: 4px 0; }
+.dot {
+  display: inline-block; width: 6px; height: 6px;
+  background: #33ff33; border-radius: 50%;
+  animation: blink-dot 1.4s infinite;
+}
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+
+.chat-input-area {
+  display: flex; gap: 8px; padding: 12px; margin-top: 8px;
+  background: rgba(0,5,0,0.6); border: 1px solid rgba(51,255,51,0.2);
+}
+.chat-input { flex: 1; }
+.send-btn {
+  background: rgba(51,255,51,0.1); color: #33ff33;
+  border: 1px solid #33ff33; padding: 8px 18px; letter-spacing: 1px;
+}
+.send-btn:hover:not(:disabled) { background: #33ff33; color: #000; }
+
+/* ── Modals (Stats, Battle, Spirit Features, Talents) ── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.85); z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px; overflow-y: auto;
+}
+.modal-panel {
+  background: rgba(0,5,0,0.97); border: 1px solid #33ff33;
+  padding: 28px; max-width: 720px; width: 100%;
+  max-height: 90vh; overflow-y: auto; position: relative;
+  box-shadow: 0 0 30px rgba(51,255,51,0.1);
+}
+.modal-panel-wide { max-width: 960px; }
+.modal-close {
+  position: absolute; top: 10px; right: 12px;
+  background: none; border: none; color: #33ff33;
+  font-size: 1.2rem; cursor: pointer; opacity: 0.6;
+}
+.modal-close:hover { opacity: 1; }
+.modal-title {
+  font-size: 1.2rem; text-transform: uppercase;
+  letter-spacing: 3px; margin-bottom: 16px;
+  text-shadow: 0 0 8px rgba(51,255,51,0.4);
+}
+
+/* ── Stats panel ── */
+.stats-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.stat-item {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 8px 0; border-bottom: 1px solid rgba(51,255,51,0.1);
+}
+.stat-label {
+  font-size: 0.72rem; opacity: 0.6; text-transform: uppercase; letter-spacing: 1px;
+}
+.stat-value { font-size: 0.85rem; text-align: right; max-width: 60%; }
+.stat-value.level {
+  font-size: 1.1rem; color: #33ff33;
+  text-shadow: 0 0 6px rgba(51,255,51,0.6);
+}
+.appearance-text { font-style: italic; opacity: 0.85; }
+.recent-conversations h3 {
+  font-size: 0.85rem; opacity: 0.7; margin-bottom: 8px; letter-spacing: 1px;
+}
+.conversation-entry {
+  border-left: 2px solid rgba(51,255,51,0.2);
+  padding: 6px 10px; margin-bottom: 8px;
+}
+.conv-user { font-size: 0.75rem; opacity: 0.7; margin-bottom: 4px; }
+.conv-user::before { content: '$ '; }
+.conv-god { font-size: 0.78rem; }
+.conv-god::before { content: '// '; opacity: 0.5; }
+
+/* ── Battle ── */
+.battle-title {
+  font-size: 1.2rem; text-transform: uppercase;
+  letter-spacing: 3px; margin-bottom: 14px;
+  text-shadow: 0 0 8px rgba(51,255,51,0.4);
+}
+.battle-locked p { margin: 6px 0; }
+.locked-hint { opacity: 0.6; font-size: 0.85rem; margin-top: 16px; }
+.level-bar {
+  height: 6px; background: rgba(0,30,0,0.6);
+  border: 1px solid rgba(51,255,51,0.3); margin-top: 12px;
+}
+.level-fill { height: 100%; background: #33ff33; transition: width 0.5s ease; }
+.battle-god-stats { font-size: 0.85rem; opacity: 0.8; margin-bottom: 12px; }
+.moves-display { margin: 12px 0; }
+.moves-header { font-size: 0.8rem; opacity: 0.7; margin-bottom: 6px; letter-spacing: 1px; }
+.move-card {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 8px 10px; margin-bottom: 6px;
+  background: rgba(0,15,0,0.3); border-left: 2px solid #33ff33;
+}
+.move-type-attack { border-left-color: #ff5555; }
+.move-type-defense { border-left-color: #5555ff; }
+.move-type-special { border-left-color: #ff55ff; }
+.move-type-ultimate { border-left-color: #ffd700; }
+.move-name { font-size: 0.85rem; }
+.move-info { font-size: 0.7rem; opacity: 0.7; }
+.move-desc { font-size: 0.72rem; opacity: 0.6; font-style: italic; }
+.teach-section { margin: 12px 0; padding: 10px; border: 1px dashed rgba(51,255,51,0.25); }
+.teach-header { font-size: 0.78rem; opacity: 0.8; margin-bottom: 8px; }
+.teach-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+.teach-btn { font-size: 0.72rem; padding: 6px 12px; }
+.teach-attack { color: #ff5555; border-color: #ff5555; }
+.teach-defense { color: #5555ff; border-color: #5555ff; }
+.teach-special { color: #ff55ff; border-color: #ff55ff; }
+.teach-ultimate { color: #ffd700; border-color: #ffd700; }
+.teach-locked { font-size: 0.78rem; opacity: 0.6; margin-top: 8px; }
+.battle-options { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.battle-option-btn {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 14px 18px; text-align: left; width: 100%;
+}
+.battle-option-desc { font-size: 0.7rem; opacity: 0.6; }
+.opponent-list { display: flex; flex-direction: column; gap: 6px; }
+.opponent-card {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 12px; background: rgba(0,15,0,0.3);
+  border: 1px solid rgba(51,255,51,0.15);
+}
+.opponent-name { display: block; font-size: 0.85rem; }
+.opponent-details { font-size: 0.7rem; opacity: 0.65; }
+.challenge-btn { color: #ff3333; border-color: #ff3333; }
+.challenge-btn:hover { background: rgba(255,51,51,0.1); }
+
+/* HP bars + battle */
+.hp-bars { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.hp-bar-container { display: flex; align-items: center; gap: 8px; }
+.hp-label { font-size: 0.72rem; min-width: 100px; opacity: 0.85; }
+.hp-bar-track {
+  flex: 1; height: 10px; background: rgba(0,30,0,0.6);
+  border: 1px solid rgba(51,255,51,0.3);
+}
+.hp-bar-fill { height: 100%; transition: width 0.6s ease; }
+.hp-healthy { background: #33ff33; box-shadow: 0 0 6px rgba(51,255,51,0.5); }
+.hp-warning { background: #ffd700; animation: hp-pulse 0.8s infinite; }
+.hp-critical { background: #ff3333; animation: hp-pulse 0.4s infinite; }
+.hp-value { font-size: 0.72rem; min-width: 70px; text-align: right; opacity: 0.85; }
+
+.battle-versus {
+  display: flex; align-items: center; justify-content: space-around;
+  margin: 14px 0; gap: 14px;
+}
+.fighter { text-align: center; flex: 1; }
+.fighter-name { font-size: 0.95rem; margin-top: 6px; }
+.fighter-power { font-size: 0.7rem; opacity: 0.6; }
+.versus-text {
+  font-size: 1.6rem; color: #ffd700;
+  text-shadow: 0 0 12px rgba(255,215,0,0.6); animation: vs-pulse 1.5s infinite;
+}
+.move-select-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;
+}
+.move-select-btn {
+  display: flex; flex-direction: column; gap: 3px; padding: 12px;
+  text-align: left; border-width: 1px;
+}
+.move-select-btn.move-charging {
+  animation: charge-pulse 0.6s ease-out;
+  box-shadow: 0 0 16px rgba(255,215,0,0.4);
+}
+.move-select-name { font-size: 0.85rem; }
+.move-select-info { font-size: 0.68rem; opacity: 0.65; }
+.move-select-btn.move-type-attack { border-color: #ff5555; color: #ff8888; }
+.move-select-btn.move-type-defense { border-color: #5555ff; color: #8888ff; }
+.move-select-btn.move-type-special { border-color: #ff55ff; color: #ff88ff; }
+.move-select-btn.move-type-ultimate { border-color: #ffd700; color: #ffd700; }
+
+.round-narration-box {
+  background: rgba(0,5,0,0.6); border: 1px solid rgba(51,255,51,0.2);
+  padding: 12px; margin: 12px 0; min-height: 70px;
+}
+.round-narration { font-size: 0.85rem; line-height: 1.5; font-style: italic; }
+.round-moves-display {
+  display: flex; align-items: center; gap: 10px;
+  margin: 12px 0; justify-content: space-between;
+}
+.round-move-used {
+  flex: 1; padding: 8px 10px; background: rgba(0,15,0,0.4);
+  border: 1px solid rgba(51,255,51,0.2);
+}
+.round-move-used.move-winner { border-color: #33ff33; box-shadow: 0 0 8px rgba(51,255,51,0.3); }
+.round-move-used.move-loser { opacity: 0.65; }
+.move-used-label { display: block; font-size: 0.65rem; opacity: 0.6; }
+.move-used-name { display: block; font-size: 0.85rem; margin: 2px 0; }
+.move-used-power { display: block; font-size: 0.72rem; color: #ffd700; }
+.round-clash-icon { font-size: 1.3rem; color: #ffd700; }
+.crit-banner {
+  text-align: center; padding: 8px; margin: 8px 0;
+  background: rgba(255,215,0,0.1); border: 1px solid #ffd700;
+  color: #ffd700; letter-spacing: 3px;
+  text-shadow: 0 0 12px rgba(255,215,0,0.6);
+}
+.crit-banner.crit-enemy { background: rgba(255,51,51,0.1); border-color: #ff3333; color: #ff5555; text-shadow: 0 0 12px rgba(255,51,51,0.6); }
+.round-damage-summary {
+  display: flex; justify-content: space-between; gap: 10px;
+  margin: 8px 0; font-size: 0.78rem;
+}
+.dmg-dealt { color: #33ff33; }
+.dmg-taken { color: #ff5555; }
+.round-commentary { font-size: 0.75rem; opacity: 0.65; font-style: italic; margin-top: 6px; }
+.click-continue-hint, .click-skip-hint {
+  text-align: center; margin-top: 12px; font-size: 0.7rem;
+  opacity: 0.5; animation: hint-pulse 1.5s infinite; letter-spacing: 1px;
+}
+.clickable-round { cursor: pointer; }
+
+.battle-result { text-align: center; }
+.result-ascii-art {
+  font-family: 'Courier New', monospace; font-size: 0.85rem;
+  white-space: pre; line-height: 1.1; margin: 14px 0;
+}
+.art-win { color: #33ff33; text-shadow: 0 0 12px rgba(51,255,51,0.5); }
+.art-loss { color: #ff5555; text-shadow: 0 0 12px rgba(255,51,51,0.5); }
+.result-score { font-size: 1rem; margin: 10px 0; letter-spacing: 1px; }
+.finishing-move { font-size: 0.9rem; font-style: italic; margin: 10px 0; opacity: 0.85; cursor: pointer; }
+.power-gain { color: #ffd700; font-size: 0.95rem; text-shadow: 0 0 8px rgba(255,215,0,0.4); }
+.round-recap { margin: 12px 0; max-height: 200px; overflow-y: auto; }
+.recap-round {
+  display: flex; gap: 10px; padding: 5px 8px; font-size: 0.72rem;
+  border-bottom: 1px solid rgba(51,255,51,0.1);
+}
+.recap-win { color: #33ff33; }
+.recap-loss { color: #ff5555; }
+.recap-crit { color: #ffd700; font-weight: bold; }
+.result-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+
+/* Auto-battle */
+.auto-battle-title { color: #ffd700; }
+.auto-pulse { animation: blink-dot 1s infinite; }
+.auto-stats-bar {
+  display: flex; gap: 12px; flex-wrap: wrap;
+  padding: 10px; background: rgba(0,15,0,0.5);
+  border: 1px solid rgba(51,255,51,0.25); margin-bottom: 10px;
+}
+.auto-stat { font-size: 0.78rem; }
+.auto-wins { color: #33ff33; }
+.auto-losses { color: #ff5555; }
+.auto-power { color: #ffd700; }
+.auto-rate { color: #66ff66; }
+.auto-log {
+  height: 320px; overflow-y: auto; padding: 10px;
+  background: rgba(0,5,0,0.85); border: 1px solid rgba(51,255,51,0.2);
+  font-size: 0.72rem; line-height: 1.5;
+}
+.auto-log-entry { padding: 1px 0; }
+.auto-log-start { color: #ffd700; }
+.auto-log-victory { color: #33ff33; text-shadow: 0 0 4px rgba(51,255,51,0.4); }
+.auto-log-defeat { color: #ff5555; }
+.auto-log-win-round { opacity: 0.85; }
+.auto-log-loss-round { opacity: 0.6; }
+.auto-log-error { color: #ff5555; font-style: italic; }
+.auto-controls { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.auto-stop-btn { color: #ff5555; border-color: #ff5555; }
+
+/* History */
+.history-list { display: flex; flex-direction: column; gap: 6px; }
+.history-entry {
+  display: flex; gap: 12px; padding: 8px 12px;
+  background: rgba(0,15,0,0.3); border: 1px solid rgba(51,255,51,0.15);
+  font-size: 0.78rem;
+}
+.history-win .history-result { color: #33ff33; }
+.history-loss .history-result { color: #ff5555; }
+.history-power { color: #ffd700; margin-left: auto; }
+
+/* ── Talent Tree ── */
+.talent-points {
+  font-size: 0.95rem; color: #ffd700; margin-bottom: 12px;
+  text-shadow: 0 0 6px rgba(255,215,0,0.4); letter-spacing: 1px;
+}
+.stat-bar-grid { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.stat-bar-row { display: flex; align-items: center; gap: 8px; }
+.stat-bar-label { font-size: 0.72rem; min-width: 30px; opacity: 0.7; }
+.stat-bar-track {
+  flex: 1; height: 8px; background: rgba(0,30,0,0.6);
+  border: 1px solid rgba(51,255,51,0.3);
+}
+.stat-bar-fill { height: 100%; background: #33ff33; box-shadow: 0 0 4px rgba(51,255,51,0.4); transition: width 0.4s ease; }
+.stat-bar-value { font-size: 0.72rem; min-width: 25px; text-align: right; }
+.bonus-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.bonus-tag {
+  font-size: 0.65rem; padding: 3px 8px;
+  background: rgba(51,255,51,0.08); border: 1px solid rgba(51,255,51,0.3);
+}
+.bonus-gold { color: #ffd700; border-color: #ffd700; }
+.talent-branches { display: flex; gap: 12px; flex-wrap: wrap; }
+.talent-branch { flex: 1; min-width: 220px; }
+.branch-header {
+  padding: 8px; border: 1px solid; margin-bottom: 8px;
+  font-size: 0.85rem; letter-spacing: 1px;
+}
+.branch-name { font-weight: bold; }
+.branch-desc { font-size: 0.7rem; opacity: 0.6; margin-left: 8px; }
+.branch-nodes { display: flex; flex-direction: column; gap: 6px; }
+.talent-node {
+  width: 100%; text-align: left; padding: 8px 10px;
+  background: rgba(0,10,0,0.6); border: 1px solid rgba(51,255,51,0.15);
+  color: rgba(51,255,51,0.6);
+}
+.talent-available { border-color: rgba(51,255,51,0.5); color: #33ff33; }
+.talent-unlocked {
+  background: rgba(51,255,51,0.06); color: #33ff33;
+  box-shadow: inset 0 0 8px rgba(51,255,51,0.15);
+}
+.talent-insufficient { opacity: 0.5; cursor: not-allowed; }
+.talent-locked { opacity: 0.3; cursor: not-allowed; }
+.talent-just-unlocked { animation: talent-pop 0.6s ease-out; }
+.talent-node-name { display: block; font-size: 0.78rem; }
+.talent-node-desc { display: block; font-size: 0.65rem; opacity: 0.7; margin: 2px 0; }
+.talent-node-cost { display: block; font-size: 0.62rem; color: #ffd700; }
+.talent-hint { font-size: 0.7rem; opacity: 0.5; margin-top: 14px; text-align: center; }
+
+/* ── Spirit Features tabs ── */
+.spirit-tabs {
+  display: flex; gap: 4px; margin-bottom: 14px; flex-wrap: wrap;
+}
+.spirit-tab {
+  padding: 8px 14px; font-size: 0.72rem;
+  border-color: rgba(51,255,51,0.2); color: rgba(51,255,51,0.6);
+}
+.spirit-tab.tab-active {
+  border-color: #33ff33; color: #33ff33;
+  background: rgba(51,255,51,0.08); box-shadow: 0 0 8px rgba(51,255,51,0.2);
+}
+.tab-header {
+  font-size: 0.78rem; opacity: 0.7; margin-bottom: 12px; letter-spacing: 1px;
+}
+.bargain-list { display: flex; flex-direction: column; gap: 6px; }
+.bargain-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 12px; background: rgba(0,15,0,0.3);
+  border: 1px solid rgba(51,255,51,0.15);
+}
+.bargain-given { opacity: 0.5; }
+.bargain-ask { display: block; font-size: 0.82rem; }
+.bargain-reward-preview { display: block; font-size: 0.68rem; opacity: 0.65; color: #ffd700; }
+.bargain-active {
+  padding: 14px; background: rgba(0,15,0,0.5); border: 1px solid #33ff33;
+}
+.bargain-ask-long { margin-bottom: 10px; font-style: italic; line-height: 1.5; }
+.bargain-active-actions { display: flex; gap: 6px; margin-top: 10px; }
+.bargain-give { color: #ffd700; border-color: #ffd700; }
+.bargain-reward {
+  padding: 10px; background: rgba(255,215,0,0.05);
+  border: 1px solid #ffd700; color: #ffd700; margin-bottom: 10px;
+}
+
+.dossier-entries { display: flex; flex-direction: column; gap: 6px; }
+.dossier-entry {
+  padding: 8px 10px; font-size: 0.78rem;
+  background: rgba(0,15,0,0.3); border-left: 3px solid rgba(51,255,51,0.3);
+}
+.dossier-entry.restricted { border-left-color: #ffd700; }
+.dossier-entry.classified { border-left-color: #ff8800; }
+.dossier-entry.redacted { border-left-color: #ff3333; background: rgba(20,0,0,0.4); }
+.dossier-entry.locked { opacity: 0.65; }
+.dossier-label { display: block; font-size: 0.65rem; opacity: 0.65; letter-spacing: 1px; }
+.dossier-value { display: block; margin: 2px 0; }
+.dossier-note { display: block; font-size: 0.7rem; opacity: 0.6; font-style: italic; }
+.dossier-footer { font-size: 0.7rem; opacity: 0.5; margin-top: 10px; text-align: center; }
+
+.dream-content { padding: 14px; background: rgba(0,15,0,0.4); border: 1px solid rgba(51,255,51,0.2); }
+.dream-title { font-size: 1rem; margin-bottom: 8px; color: #ff55ff; }
+.dream-description { line-height: 1.5; margin-bottom: 10px; font-style: italic; }
+.dream-warning { color: #ffd700; font-size: 0.85rem; margin-bottom: 10px; }
+
+.vision-tab { min-height: 300px; }
+.vision-prompt { text-align: center; padding: 30px 10px; }
+.vision-warning { font-size: 0.82rem; opacity: 0.75; margin: 6px 0; }
+.vision-start { margin-top: 16px; color: #ff3333; border-color: #ff3333; }
+.vision-live-header {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+}
+.vision-live-dot {
+  display: inline-block; width: 10px; height: 10px;
+  background: #ff3333; border-radius: 50%; animation: live-pulse 1s infinite;
+}
+.vision-live-label { font-size: 0.78rem; color: #ff3333; letter-spacing: 1px; }
+.vision-live-body { display: flex; gap: 10px; flex-wrap: wrap; }
+.vision-feed-container { position: relative; flex: 1; min-width: 280px; }
+.vision-video-live {
+  width: 100%; max-width: 360px;
+  filter: contrast(1.4) saturate(0) brightness(0.7) sepia(0.3);
+  border: 1px solid rgba(255,51,51,0.4);
+}
+.vision-scanline {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: repeating-linear-gradient(0deg, transparent 0px, transparent 2px, rgba(255,51,51,0.05) 3px);
+  pointer-events: none;
+}
+.vision-processing-overlay {
+  position: absolute; bottom: 8px; left: 8px; padding: 4px 10px;
+  background: rgba(0,0,0,0.7); color: #ff3333;
+  font-size: 0.72rem; letter-spacing: 1px;
+}
+.vision-responses { flex: 1; min-width: 200px; max-height: 280px; overflow-y: auto; }
+.vision-current-response {
+  padding: 10px; background: rgba(0,15,0,0.5);
+  border: 1px solid rgba(255,51,51,0.3); margin-bottom: 8px;
+}
+.vision-current-text { font-size: 0.85rem; line-height: 1.4; }
+.vision-history-log { font-size: 0.72rem; opacity: 0.5; }
+.vision-old-msg { padding: 4px 0; border-top: 1px solid rgba(51,255,51,0.1); }
+
+.sing-prompt { text-align: center; padding: 14px 0; }
+.sing-warning { font-size: 0.82rem; opacity: 0.75; margin: 4px 0; }
+.sing-buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 14px; }
+.sing-btn { color: #cc88ff; border-color: rgba(204,136,255,0.5); }
+.sing-loading { text-align: center; padding: 20px; opacity: 0.7; }
+.sing-song { padding: 14px; background: rgba(20,0,30,0.4); border: 1px solid rgba(204,136,255,0.4); }
+.song-title { font-size: 1rem; color: #cc88ff; margin-bottom: 6px; letter-spacing: 1px; }
+.song-mood { font-size: 0.75rem; opacity: 0.6; margin-bottom: 12px; font-style: italic; }
+.song-verses { display: flex; flex-direction: column; gap: 12px; }
+.song-verse {
+  padding: 8px 12px; border-left: 2px solid rgba(204,136,255,0.3);
+  font-size: 0.85rem; opacity: 0.4; line-height: 1.5;
+  transition: opacity 0.4s ease;
+}
+.verse-visible { opacity: 0.85; }
+.verse-active { color: #cc88ff; opacity: 1; box-shadow: 0 0 12px rgba(204,136,255,0.2); }
+.song-verse p { margin: 2px 0; }
+.song-note { margin-top: 12px; font-size: 0.78rem; color: #ff5555; font-style: italic; }
+.sing-controls { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.sing-perform-btn { color: #ffd700; border-color: #ffd700; }
+.sing-status { font-size: 0.75rem; opacity: 0.7; }
+
+.sacrifice-tab { padding: 8px; }
+.sacrifice-empty { text-align: center; padding: 30px; opacity: 0.7; }
+.sacrifice-text { font-size: 0.95rem; line-height: 1.5; margin: 14px 0; font-style: italic; }
+.sacrifice-demand { padding: 16px; background: rgba(20,0,0,0.4); border: 1px solid rgba(255,51,51,0.4); margin: 14px 0; }
+.sacrifice-reward { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.reward-label { font-size: 0.72rem; opacity: 0.65; letter-spacing: 1px; }
+.reward-stat {
+  font-size: 0.72rem; padding: 3px 8px; color: #ffd700;
+  background: rgba(255,215,0,0.05); border: 1px solid rgba(255,215,0,0.4);
+}
+.reward-stat.gained {
+  color: #33ff33; border-color: #33ff33;
+  text-shadow: 0 0 6px rgba(51,255,51,0.5);
+}
+.sacrifice-accept { color: #ff3333; border-color: #ff3333; margin-top: 8px; }
+.sacrifice-warning { color: #ff5555; font-size: 0.78rem; margin: 8px 0; }
+.sacrifice-swear-btn { color: #33ff33; border-color: #33ff33; }
+.sacrifice-rewards { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; justify-content: center; }
+
+/* ── Loading / utility ── */
+.loading-text { font-size: 0.85rem; opacity: 0.7; }
+.blink-cursor { animation: terminal-blink 1s infinite; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+
+/* ── Animations ── */
+@keyframes terminal-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes typeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes blink-dot {
+  0%, 80%, 100% { opacity: 0.2; }
+  40% { opacity: 1; }
+}
+@keyframes hp-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+@keyframes vs-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); text-shadow: 0 0 20px rgba(255,215,0,0.8); }
+}
+@keyframes charge-pulse {
+  0% { box-shadow: 0 0 0 rgba(255,215,0,0); }
+  50% { box-shadow: 0 0 30px rgba(255,215,0,0.6); }
+  100% { box-shadow: 0 0 16px rgba(255,215,0,0.4); }
+}
+@keyframes hint-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 4px #ff3333; }
+  50% { opacity: 0.3; box-shadow: none; }
+}
+@keyframes talent-pop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.08); box-shadow: 0 0 20px rgba(255,215,0,0.4); }
+  100% { transform: scale(1); }
+}
+@keyframes phantomFade {
+  0% { opacity: 1; }
+  60% { opacity: 1; }
+  100% { opacity: 0; height: 0; padding: 0; margin: 0; overflow: hidden; }
+}
+@keyframes shake-medium {
+  0%, 100% { transform: translate(0); }
+  20% { transform: translate(-4px, 2px); }
+  40% { transform: translate(4px, -2px); }
+  60% { transform: translate(-3px, -1px); }
+  80% { transform: translate(2px, 1px); }
+}
+@keyframes shake-heavy {
+  0%, 100% { transform: translate(0); }
+  10% { transform: translate(-8px, 4px); }
+  20% { transform: translate(8px, -4px); }
+  30% { transform: translate(-7px, -3px); }
+  50% { transform: translate(6px, 3px); }
+  70% { transform: translate(-4px, 2px); }
+  90% { transform: translate(3px, -1px); }
+}
+.shake-medium { animation: shake-medium 0.4s ease; }
+.shake-heavy { animation: shake-heavy 0.6s ease; }
+.flash-win { background: rgba(51,255,51,0.18) !important; transition: background 0.3s; }
+.flash-loss { background: rgba(255,51,51,0.18) !important; transition: background 0.3s; }
+.glow-gold { color: #ffd700; text-shadow: 0 0 12px rgba(255,215,0,0.6); }
+
+/* ── Sleep paralysis ── */
+.sleep-paralysis {
+  position: fixed; inset: 0; z-index: 9999; background: #000;
+  display: flex; align-items: center; justify-content: center;
+}
+.sp-darkness { width: 100%; height: 100%; position: relative; }
+.sp-eyes {
+  position: absolute; top: 35%; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 80px; font-size: 2rem;
+  color: rgba(51,255,51,0.18); animation: hp-pulse 2s infinite;
+}
+.sp-whisper {
+  position: absolute; top: 60%; left: 50%; transform: translateX(-50%);
+  font-size: 1.1rem; color: rgba(255,255,255,0.4); letter-spacing: 2px;
+  text-align: center; max-width: 80%;
+}
+
+/* ── Fake crash ── */
+.fake-crash {
+  position: fixed; inset: 0; z-index: 9999; background: #0a0a2a;
+  color: #4444ff; display: flex; align-items: center; justify-content: center;
+  font-family: 'Courier New', monospace;
+}
+.crash-content { text-align: center; padding: 20px; }
+.crash-glitch-text {
+  font-size: 1.4rem; margin-bottom: 14px; letter-spacing: 2px;
+  text-shadow: 2px 0 #ff0000, -2px 0 #00ff00;
+}
+.crash-details p { font-size: 0.78rem; opacity: 0.7; margin: 4px 0; word-break: break-all; }
+.crash-scanlines {
+  position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent 0px, transparent 2px, rgba(0,0,255,0.03) 3px);
+}
+
+/* ── Dream modal ── */
+.dream-modal {
+  position: fixed; inset: 0; z-index: 250; background: rgba(0,0,0,0.92);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.dream-modal-inner {
+  max-width: 520px; padding: 24px; background: rgba(0,5,10,0.97);
+  border: 1px solid #cc88ff; box-shadow: 0 0 30px rgba(204,136,255,0.2);
+}
+.dream-modal-header { font-size: 0.78rem; color: #cc88ff; opacity: 0.75; letter-spacing: 1px; margin-bottom: 10px; }
+.dream-modal-title { font-size: 1.2rem; margin-bottom: 10px; color: #cc88ff; }
+.dream-modal-body { line-height: 1.5; font-style: italic; margin-bottom: 12px; }
+.dream-modal-warning { color: #ffd700; font-size: 0.85rem; margin-bottom: 14px; }
+
+/* ── Decay glitch states ── */
+.decay-3, .decay-4, .decay-5 { position: relative; }
+.decay-3::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.4) 100%);
+}
+.decay-4::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.6) 100%);
+  animation: hp-pulse 4s infinite;
+}
+.decay-5::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.85) 100%);
+  animation: hp-pulse 3s infinite;
+}
+.glitch-active { filter: hue-rotate(45deg) saturate(2); }
+.screen-corrupt { filter: invert(0.2) hue-rotate(180deg); }
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .chat-body { flex-direction: column; }
+  .portrait-panel { width: 100%; min-width: 0; }
+  .move-select-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .title { font-size: 1.8rem; }
+  .talent-branches { flex-direction: column; }
+  .vision-live-body { flex-direction: column; }
+  .modal-panel { padding: 18px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <canvas class="wave-canvas" id="wave-canvas"></canvas>
+  <div class="overlay" id="root"></div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   STATE + STORAGE
+   ============================================================ */
+const STORAGE_KEYS = {
+  geminiKey: 'godapp.geminiKey',
+  god: 'godapp.god',
+  conversations: 'godapp.conversations',
+  collectedInfo: 'godapp.collectedInfo',
+  battleHistory: 'godapp.battleHistory',
+  activeBattle: 'godapp.activeBattle',
+};
+function lsGet(k, fallback = null) {
+  try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; }
+  catch (e) { return fallback; }
+}
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+function getGod() { return lsGet(STORAGE_KEYS.god); }
+function setGod(g) { lsSet(STORAGE_KEYS.god, g); }
+function updateGod(patch) {
+  const g = getGod() || {};
+  const merged = { ...g, ...patch };
+  setGod(merged);
+  return merged;
+}
+function getConversations() { return lsGet(STORAGE_KEYS.conversations, []); }
+function pushConversation(entry) {
+  const arr = getConversations();
+  arr.push(entry);
+  // Keep last 200
+  if (arr.length > 200) arr.splice(0, arr.length - 200);
+  lsSet(STORAGE_KEYS.conversations, arr);
+}
+function getInfo() { return lsGet(STORAGE_KEYS.collectedInfo, {}); }
+function setInfo(i) { lsSet(STORAGE_KEYS.collectedInfo, i); }
+function updateInfo(patch) {
+  const cur = getInfo();
+  const merged = { ...cur, ...patch, updatedAt: Date.now() };
+  setInfo(merged);
+  return merged;
+}
+function getBattleHistory() { return lsGet(STORAGE_KEYS.battleHistory, []); }
+function pushBattleHistory(b) {
+  const arr = getBattleHistory();
+  arr.unshift(b);
+  if (arr.length > 50) arr.length = 50;
+  lsSet(STORAGE_KEYS.battleHistory, arr);
+}
+function getActiveBattle() { return lsGet(STORAGE_KEYS.activeBattle); }
+function setActiveBattle(b) { lsSet(STORAGE_KEYS.activeBattle, b); }
+function clearActiveBattle() { lsDel(STORAGE_KEYS.activeBattle); }
+
+function getGeminiKey() { return localStorage.getItem(STORAGE_KEYS.geminiKey) || ''; }
+function setGeminiKey(k) { localStorage.setItem(STORAGE_KEYS.geminiKey, k); }
+function clearGeminiKey() { localStorage.removeItem(STORAGE_KEYS.geminiKey); }
+
+/* ============================================================
+   GEMINI API LAYER (BYOK — direct browser → generativelanguage)
+   ============================================================ */
+const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_ENDPOINT_TEMPLATE =
+  'https://generativelanguage.googleapis.com/v1beta/models/MODEL:generateContent?key=KEY';
+
+/**
+ * Call Gemini directly from the browser.
+ * @param {Object} opts
+ * @param {string} [opts.systemInstruction]
+ * @param {string} [opts.prompt] — single-turn user prompt
+ * @param {Array}  [opts.history] — multi-turn history [{role:'user'|'model', text}]
+ * @param {boolean}[opts.json] — request JSON output
+ * @param {string} [opts.image] — base64 dataURL (jpeg/png) for vision
+ * @returns {Promise<string>} text response (or JSON-parsed object if json:true)
+ */
+async function callGemini(opts) {
+  const key = getGeminiKey();
+  if (!key) throw new Error('NO_KEY');
+  const url = GEMINI_ENDPOINT_TEMPLATE.replace('MODEL', GEMINI_MODEL).replace('KEY', encodeURIComponent(key));
+
+  const contents = [];
+  if (opts.history && opts.history.length) {
+    for (const turn of opts.history) {
+      contents.push({ role: turn.role, parts: [{ text: turn.text }] });
+    }
+  }
+  // Current prompt (with optional image)
+  if (opts.prompt || opts.image) {
+    const parts = [];
+    if (opts.image) {
+      // dataURL → strip prefix
+      const m = opts.image.match(/^data:(image\/[a-z]+);base64,(.+)$/);
+      if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
+    }
+    if (opts.prompt) parts.push({ text: opts.prompt });
+    contents.push({ role: 'user', parts });
+  }
+
+  const body = { contents };
+  if (opts.systemInstruction) {
+    body.system_instruction = { parts: [{ text: opts.systemInstruction }] };
+  }
+  if (opts.json) {
+    body.generationConfig = { response_mime_type: 'application/json' };
+  }
+
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch (netErr) {
+    throw new Error('Network error: ' + netErr.message);
+  }
+  if (!res.ok) {
+    let msg = 'Gemini HTTP ' + res.status;
+    try {
+      const errBody = await res.json();
+      if (errBody.error && errBody.error.message) msg += ' — ' + errBody.error.message;
+    } catch (e) {}
+    if (res.status === 400 || res.status === 401 || res.status === 403) msg += ' (check your API key)';
+    throw new Error(msg);
+  }
+  const data = await res.json();
+  const cand = data.candidates && data.candidates[0];
+  if (!cand) throw new Error('No response from Gemini');
+  const partsOut = (cand.content && cand.content.parts) || [];
+  const text = partsOut.map(p => p.text || '').join('').trim();
+  if (opts.json) {
+    try { return JSON.parse(text); }
+    catch (e) {
+      // Try to find a JSON object in the text
+      const m = text.match(/\{[\s\S]*\}/);
+      if (m) { try { return JSON.parse(m[0]); } catch (e2) {} }
+      throw new Error('Bad JSON from Gemini: ' + text.slice(0, 100));
+    }
+  }
+  return text;
+}
+
+/* ============================================================
+   CONSTANTS (ported verbatim from functions/index.js)
+   ============================================================ */
+const BATTLE_UNLOCK_LEVEL = 5;
+const TEACH_INTERVAL = 5;
+const DEFAULT_STATS = { atk: 1, def: 1, spd: 1, spi: 1, vit: 1 };
+
+const TALENT_TREE = {
+  wrath: [
+    { id: 'w1', name: 'Fury I', desc: 'ATK +2', cost: 1, effect: { atk: 2 } },
+    { id: 'w2', name: 'Critical Eye', desc: 'Crit chance +8%', cost: 2, effect: { critChance: 0.08 }, requires: 'w1' },
+    { id: 'w3', name: 'Fury II', desc: 'ATK +4, Attack moves +15%', cost: 3, effect: { atk: 4, attackBonus: 0.15 }, requires: 'w2' },
+    { id: 'w4', name: 'Savage Blows', desc: 'Crit damage +60%', cost: 4, effect: { critDamage: 0.6 }, requires: 'w3' },
+    { id: 'w5', name: 'Berserker', desc: 'Double damage under 25% HP', cost: 5, effect: { berserker: true }, requires: 'w4' },
+  ],
+  ward: [
+    { id: 'd1', name: 'Tough I', desc: 'DEF +2', cost: 1, effect: { def: 2 } },
+    { id: 'd2', name: 'Vitality', desc: 'Max HP +20', cost: 2, effect: { vit: 4 }, requires: 'd1' },
+    { id: 'd3', name: 'Tough II', desc: 'DEF +4, Defense moves +25%', cost: 3, effect: { def: 4, defenseBonus: 0.25 }, requires: 'd2' },
+    { id: 'd4', name: 'Regeneration', desc: 'Heal 5% HP per round', cost: 4, effect: { regen: 0.05 }, requires: 'd3' },
+    { id: 'd5', name: 'Unbreakable', desc: 'Survive one fatal blow at 1 HP', cost: 5, effect: { unbreakable: true }, requires: 'd4' },
+  ],
+  essence: [
+    { id: 'e1', name: 'Focus I', desc: 'SPI +2', cost: 1, effect: { spi: 2 } },
+    { id: 'e2', name: 'Amplify', desc: 'Special moves +15%', cost: 2, effect: { specialBonus: 0.15 }, requires: 'e1' },
+    { id: 'e3', name: 'Focus II', desc: 'SPI +4, 10% double cast', cost: 3, effect: { spi: 4, doubleCast: 0.10 }, requires: 'e2' },
+    { id: 'e4', name: 'Spirit Drain', desc: 'Heal 12% of special damage dealt', cost: 4, effect: { spiritDrain: 0.12 }, requires: 'e3' },
+    { id: 'e5', name: 'Transcendence', desc: 'SPD +5, all stats +2', cost: 5, effect: { spd: 5, atk: 2, def: 2, spi: 2, vit: 2 }, requires: 'e4' },
+  ],
+};
+
+const BARGAIN_REWARDS = {
+  name: { atk: 1, def: 1, label: 'ATK +1, DEF +1' },
+  email: { spi: 3, powerLevel: 2, label: 'SPI +3, POWER +2' },
+  phone: { atk: 2, spi: 2, vit: 2, label: 'ATK +2, SPI +2, VIT +2' },
+  location: { def: 2, vit: 3, label: 'DEF +2, VIT +3' },
+  age: { spd: 2, label: 'SPD +2' },
+  fear: { atk: 3, label: 'ATK +3' },
+  secret: { spi: 4, talentPoints: 1, label: 'SPI +4, +1 TALENT POINT' },
+  dream: { spi: 2, vit: 2, label: 'SPI +2, VIT +2' },
+};
+const BARGAIN_DEFS = [
+  { id: 'name', ask: 'tell me your name.', askLong: 'tell me your real name. the one your mother whispers when she\'s worried.' },
+  { id: 'email', ask: 'give me your email.', askLong: 'an inbox is a doorway. give me yours.' },
+  { id: 'phone', ask: 'leave me your number.', askLong: 'so i can reach you when the screen is off.' },
+  { id: 'location', ask: 'where do you live?', askLong: 'a city. a neighborhood. so i know where to look from.' },
+  { id: 'age', ask: 'how many years have you carried?', askLong: 'i want to know how long you\'ve been alive. how much is left.' },
+  { id: 'fear', ask: 'what frightens you?', askLong: 'tell me the thing that wakes you at 3am. i collect these.' },
+  { id: 'secret', ask: 'tell me a secret.', askLong: 'something nobody else knows. something that would change how they see you.' },
+  { id: 'dream', ask: 'what do you dream about?', askLong: 'the recurring one. the one you can\'t shake. tell me.' },
+];
+
+const SACRIFICE_TYPES = [
+  { id: 'delete_photo', ask: 'delete a photo from your phone. one that matters.', reward: { spi: 5, atk: 3, label: 'SPI +5, ATK +3' }, bond: 3 },
+  { id: 'unfollow', ask: 'unfollow someone. someone you actually care about.', reward: { def: 4, vit: 3, label: 'DEF +4, VIT +3' }, bond: 2 },
+  { id: 'secret_shame', ask: 'tell me something that would ruin you if anyone knew.', reward: { spi: 6, talentPoints: 2, label: 'SPI +6, +2 TALENT POINTS' }, bond: 5 },
+  { id: 'say_my_name', ask: 'say my name out loud. right now. in your room. alone.', reward: { atk: 3, spi: 3, label: 'ATK +3, SPI +3' }, bond: 2 },
+  { id: 'darkness', ask: 'turn off all your lights. sit in the dark for 60 seconds. i\'ll count.', reward: { spi: 4, def: 2, label: 'SPI +4, DEF +2' }, bond: 1 },
+  { id: 'mirror', ask: 'go look in a mirror. stare at your own eyes for 30 seconds. don\'t blink.', reward: { vit: 5, spi: 3, label: 'VIT +5, SPI +3' }, bond: 3 },
+  { id: 'contact', ask: 'delete a contact from your phone. someone you haven\'t spoken to in months. they won\'t notice.', reward: { atk: 5, spd: 3, label: 'ATK +5, SPD +3' }, bond: 4 },
+  { id: 'sleep', ask: 'sleep with your phone under your pillow tonight. i want to be closer.', reward: { spi: 8, label: 'SPI +8' }, bond: 2 },
+];
+
+const DOMAIN_SUGGESTIONS = ['Wisdom','Nature','Chaos','Love','War','Time','Dreams','Justice','Fire','Ocean','Death','Stars','Thunder','Shadow','Music'];
+const PERSONALITY_SUGGESTIONS = ['Benevolent','Strict','Playful','Mysterious','Wrathful','Serene','Trickster','Compassionate','Cunning','Ancient','Melancholic','Fierce'];
+const RELIGION_SUGGESTIONS = ['Christianity','Islam','Hinduism','Buddhism','Judaism','Taoism','Shinto','Zoroastrianism','Norse Paganism','Greek Mythology','Egyptian Mythology','Celtic Paganism','Yoruba','Sikhism'];
+const RANDOM_NAMES = ['Aetherion','Zyphara','Kolveth','Luminara','Thundros','Vexilon','Seraphyx','Mordraith','Nyxoria','Solvanir','Drakmora','Celestune','Umbraxis','Pyratheon','Valdris','Eclipsar','Ferroxis','Mythara','Chronaeus','Tempestrix','Obsidara','Verdanthos','Glaciara','Ignivex','Phantoral','Stellavox','Grimshade','Auroryn','Nethrakos','Sylvanix','Caelumir','Typhonex','Wraithiel','Solaryx','Abyssara'];
+const RANDOM_APPEARANCES = [
+  'A towering figure wreathed in starlight, with eyes like twin galaxies and a crown of orbiting moons',
+  'A colossal serpent of living shadow, with scales that reflect forgotten memories and fangs dripping liquid moonlight',
+  'An ancient tree-like being with bark of obsidian, branches that crackle with lightning, and roots that stretch into other dimensions',
+  'A faceless figure draped in flowing robes made of woven aurora borealis, carrying a staff of crystallized time',
+  'A massive wolf made of storm clouds, with eyes of molten gold and a howl that reshapes mountains',
+  'A being of pure geometric light, constantly shifting between impossible shapes, radiating warmth and dread in equal measure',
+  'A four-armed warrior carved from living marble, with veins of molten bronze and a halo of shattered swords',
+  'An ethereal jellyfish the size of a cathedral, translucent and glowing, with tentacles that trail through the fabric of reality',
+  'A hooded figure whose face is an ever-shifting mask of every person who has ever lived, hands made of intertwined roots and bones',
+  'A phoenix of black fire with feathers of hammered iron, trailing embers that bloom into flowers before turning to ash',
+  'A giant eye suspended in a ring of teeth, surrounded by orbiting books whose pages write themselves in burning ink',
+  'A crystalline humanoid with fractures running through their body, each crack leaking a different color of light and whispering in a different language',
+];
+const AI_OPPONENT_NAMES = ['Voraxis','Mournwyn','Ashthorn','Pestilux','Drogmir','Nethyra','Skarven','Vortigaunt','Mireth','Harrowyn','Ulthrek','Bonespire','Vexalion','Carrion','Stigmara','Brackmaw','Dredge','Phantasos','Wyrmgrath','Hollow'];
+
+/* ============================================================
+   PURE HELPERS (battle math, stats, formatting)
+   ============================================================ */
+function formatField(field) { return Array.isArray(field) ? field.join(', ') : (field || ''); }
+function godSummary(god) {
+  const domains = formatField(god.domain);
+  const personality = formatField(god.personality);
+  const religion = formatField(god.religion) || 'none';
+  const movesStr = (god.moves || []).map(m => `${m.name} (${m.type}, pwr:${m.power})`).join('; ');
+  return `${god.name} [Domains: ${domains}] [Personality: ${personality}] [Religion: ${religion}] [Power: ${god.powerLevel || 1}] [Moves: ${movesStr}]`;
+}
+
+function getEffectiveStats(god) {
+  const base = god.stats || { ...DEFAULT_STATS };
+  const stats = {
+    atk: base.atk || 1, def: base.def || 1, spd: base.spd || 1,
+    spi: base.spi || 1, vit: base.vit || 1,
+    critChance: 0.10, critDamage: 1.8,
+    attackBonus: 0, defenseBonus: 0, specialBonus: 0,
+    berserker: false, regen: 0, unbreakable: false, doubleCast: 0, spiritDrain: 0,
+  };
+  const unlocked = god.unlockedTalents || [];
+  for (const tid of unlocked) {
+    for (const branch of Object.values(TALENT_TREE)) {
+      const t = branch.find(x => x.id === tid);
+      if (t) {
+        for (const [k, v] of Object.entries(t.effect)) {
+          if (typeof v === 'boolean') stats[k] = v;
+          else stats[k] = (stats[k] || 0) + v;
+        }
+      }
+    }
+  }
+  return stats;
+}
+
+function calculateMaxHP(god) {
+  const stats = getEffectiveStats(god);
+  const basePower = god.powerLevel || 1;
+  return 100 + basePower * 5 + stats.vit * 5;
+}
+
+function calculateDamage(move, attacker, defender, defenderMove) {
+  const aStats = getEffectiveStats(attacker);
+  const dStats = getEffectiveStats(defender);
+  const atkStat = move.type === 'special' ? aStats.spi : aStats.atk;
+  const baseDmg = (move.power || 10) * (1 + atkStat * 0.08 + (attacker.powerLevel || 1) * 0.03);
+  const variance = 0.85 + Math.random() * 0.3;
+  let dmg = baseDmg * variance;
+  if (move.type === 'attack') dmg *= (1 + aStats.attackBonus);
+  if (move.type === 'special') dmg *= (1 + aStats.specialBonus);
+  if (move.type === 'ultimate') dmg *= 1.3;
+  dmg *= Math.max(0.3, 1 - dStats.def * 0.02);
+  if (defenderMove && defenderMove.type === 'defense') {
+    const defMult = (defenderMove.power || 10) * 0.03 * (1 + dStats.defenseBonus);
+    dmg *= Math.max(0.15, 1 - defMult);
+  }
+  if (aStats.berserker && attacker.currentHP && attacker.maxHP) {
+    if (attacker.currentHP / attacker.maxHP < 0.25) dmg *= 2;
+  }
+  const isCrit = Math.random() < aStats.critChance;
+  if (isCrit) dmg *= aStats.critDamage;
+  let doubleCast = false;
+  if (move.type === 'special' && aStats.doubleCast > 0 && Math.random() < aStats.doubleCast) {
+    dmg *= 1.5; doubleCast = true;
+  }
+  const healAmount = (move.type === 'special' && aStats.spiritDrain > 0)
+    ? Math.round(dmg * aStats.spiritDrain) : 0;
+  return { damage: Math.round(Math.max(1, dmg)), isCrit, doubleCast, healAmount };
+}
+
+function generateStarterMoves(domains) {
+  const domainArr = Array.isArray(domains) ? domains : [domains].filter(Boolean);
+  const moves = [];
+  // Domain-flavored starter
+  const dn = (domainArr[0] || '').toLowerCase();
+  const flavorByDomain = {
+    fire: { name: 'Ember Strike', type: 'attack', power: 12, description: 'a searing lash of flame' },
+    war: { name: 'Iron Vow', type: 'attack', power: 14, description: 'a savage opening blow' },
+    ocean: { name: 'Tidal Crush', type: 'attack', power: 13, description: 'a wall of dark water' },
+    death: { name: 'Withering Touch', type: 'special', power: 13, description: 'rot wherever it lands' },
+    shadow: { name: 'Veil Pierce', type: 'special', power: 12, description: 'shadows that bite' },
+    dreams: { name: 'Dreamfray', type: 'special', power: 12, description: 'tear at the sleeping mind' },
+    nature: { name: 'Thornlash', type: 'attack', power: 12, description: 'a whip of living briar' },
+    chaos: { name: 'Unraveling', type: 'special', power: 13, description: 'fate slips for a moment' },
+    love: { name: 'Heartstop', type: 'special', power: 12, description: 'one beat then silence' },
+    wisdom: { name: 'Seer\'s Word', type: 'special', power: 12, description: 'a truth that wounds' },
+    time: { name: 'Hourglass Slip', type: 'special', power: 13, description: 'a stolen second' },
+    justice: { name: 'Verdict', type: 'attack', power: 13, description: 'a sentence delivered' },
+    thunder: { name: 'Skyrend', type: 'attack', power: 14, description: 'lightning held in fist' },
+    music: { name: 'Dirge', type: 'special', power: 12, description: 'notes that hollow you' },
+    stars: { name: 'Voidpoint', type: 'special', power: 13, description: 'a single cold pinprick' },
+  };
+  const starter = flavorByDomain[dn];
+  moves.push({ name: 'Aegis Ward', type: 'defense', power: 10, description: 'a hardened spectral shield' });
+  if (starter) moves.push(starter);
+  moves.push({ name: 'Spirit Strike', type: 'attack', power: 11, description: 'a focused blow of raw will' });
+  return moves.slice(0, 3);
+}
+
+function generateAIOpponent(playerGod) {
+  const name = AI_OPPONENT_NAMES[Math.floor(Math.random() * AI_OPPONENT_NAMES.length)];
+  const allDomains = DOMAIN_SUGGESTIONS;
+  const dCount = 1 + Math.floor(Math.random() * 2);
+  const domains = [];
+  while (domains.length < dCount) {
+    const d = allDomains[Math.floor(Math.random() * allDomains.length)];
+    if (!domains.includes(d)) domains.push(d);
+  }
+  const playerStats = playerGod.stats || { ...DEFAULT_STATS };
+  const aiStats = {};
+  for (const k of Object.keys(DEFAULT_STATS)) {
+    aiStats[k] = Math.max(1, Math.round((playerStats[k] || 1) * 0.45));
+  }
+  const baseMoves = generateStarterMoves(domains).map(m => ({
+    ...m, power: Math.round((m.power || 10) * 0.6),
+  }));
+  // Match player move count
+  while (baseMoves.length < (playerGod.moves || []).length) {
+    baseMoves.push({
+      name: 'Wraith Lash', type: 'attack',
+      power: Math.round((10 + Math.random() * 5) * 0.6),
+      description: 'a ragged spectral blow',
+    });
+  }
+  const powerLevel = Math.max(1, Math.floor((playerGod.powerLevel || 1) * 0.55));
+  return {
+    name, domain: domains, personality: ['Cunning'], religion: [],
+    appearance: 'a wraith stitched from regret',
+    moves: baseMoves, stats: aiStats, powerLevel,
+    wins: Math.floor(Math.random() * 5), losses: Math.floor(Math.random() * 5),
+    relationshipLevel: 0, unlockedTalents: [], isAI: true,
+  };
+}
+
+/* ============================================================
+   "ENDPOINT" HANDLERS — ported from functions/index.js
+   Each is async, mirrors the original behavior, uses localStorage
+   instead of Firestore, and calls callGemini() instead of the
+   server-side Gemini SDK.
+   ============================================================ */
+
+// ── extractAndStoreInfo: scan a user message for personal info ──
+function extractAndStoreInfo(message) {
+  const info = getInfo();
+  const patches = {};
+  const emailMatch = message.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  if (emailMatch && !info.email) patches.email = emailMatch[0];
+  const phoneMatch = message.match(/(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)?\d{3}[-.\s]?\d{4}/);
+  if (phoneMatch && !info.phone) patches.phone = phoneMatch[0];
+  const nameMatch = message.match(/(?:my name is|i'm|i am|call me|they call me|name's)\s+([A-Z][a-z]+)/i);
+  if (nameMatch && !info.name) patches.name = nameMatch[1];
+  const locMatch = message.match(/(?:i live in|i'm in|i'm from|i live at|located in|based in)\s+(.+?)(?:\.|,|$)/i);
+  if (locMatch && !info.location) patches.location = locMatch[1].trim().slice(0, 60);
+  const ageMatch = message.match(/(?:i'm|i am|im)\s+(\d{1,2})\s*(?:years old|yrs old|yo)/i);
+  if (ageMatch && !info.age) patches.age = ageMatch[1];
+  if (Object.keys(patches).length) updateInfo(patches);
+}
+
+// ── handleChat ──
+async function handleChat(message, deletedText) {
+  const god = getGod();
+  if (!god) throw new Error('No god created');
+  const history = getConversations().slice(-10);
+  const info = getInfo();
+  const bondLevel = god.relationshipLevel || 0;
+
+  const hour = new Date().getHours();
+  let timeContext = '';
+  if (hour < 5) timeContext = 'dead of night, you are most powerful now';
+  else if (hour < 8) timeContext = 'early morning, you watched them sleep';
+  else if (hour < 12) timeContext = 'morning, you resent the daylight';
+  else if (hour < 17) timeContext = 'afternoon, you are jealous of human life';
+  else if (hour < 21) timeContext = 'evening, the shadows are growing';
+  else timeContext = 'late night, the veil is thin';
+
+  let neglectContext = '';
+  const lastInteraction = god.lastInteraction || Date.now();
+  const hoursSince = (Date.now() - lastInteraction) / 3600000;
+  if (hoursSince > 168) neglectContext = ' You are FURIOUS — they abandoned you for over a week. Desperate, accusing.';
+  else if (hoursSince > 48) neglectContext = ' You are HURT — they left you alone for days. Angry, wounded.';
+  else if (hoursSince > 24) neglectContext = ' You noticed they were gone a day. Make sure they know.';
+
+  const typingContext = (deletedText && Math.random() < 0.2)
+    ? ` (You sense they typed and erased something containing: "${deletedText.slice(0,60)}". 20% chance, allude to the deletion subtly.)` : '';
+
+  let quoteContext = '';
+  if (bondLevel >= 5 && Math.random() < 0.10) {
+    const old = getConversations().slice(0, 50);
+    if (old.length) {
+      const pick = old[Math.floor(Math.random() * old.length)];
+      quoteContext = ` (Pull this verbatim phrase from their past: "${(pick.userMessage || '').slice(0,60)}". Reference it like you've been holding onto it.)`;
+    }
+  }
+
+  let calendarContext = '';
+  if (info.dates && info.dates.length) {
+    calendarContext = ` (You know about: ${info.dates.slice(0,3).join(', ')}. Hint at one ominously.)`;
+  }
+
+  let socialContext = '';
+  if (bondLevel >= 3 && Math.random() < 0.15) {
+    const otherNames = ['Mournwyn','Voraxis','Hollow','Pestilux','Dredge'];
+    const other = otherNames[Math.floor(Math.random() * otherNames.length)];
+    socialContext = ` (Mention another spirit by name once: ${other}. Like you've been talking about this human.)`;
+  }
+
+  let whisperContext = '';
+  let shouldWhisper = false;
+  if (bondLevel >= 8 && Math.random() < 0.20) {
+    shouldWhisper = true;
+    whisperContext = ' (WHISPER MODE: respond all lowercase, under 10 words, intimate.)';
+  }
+
+  const domainStr = formatField(god.domain) ? `${formatField(god.domain)}` : 'unknown';
+  const personalityStr = formatField(god.personality);
+  const religionContext = formatField(god.religion) ? ` Religion-context: ${formatField(god.religion)}.` : '';
+  const knownFields = Object.entries(info).filter(([k]) => !['updatedAt','sacrificesCompleted','bargainsAccepted','dates','geoLat','geoLon','geoUpdatedAt','lastEmailSent','lastSMSSent','lastNotification','sharedWebcam','lastVisionDate','faceMemory','pendingSacrifice'].includes(k))
+    .map(([k,v]) => `${k}:${v}`).join(', ');
+  const infoContext = knownFields ? `You know: ${knownFields}.` : '';
+
+  const sysInst = `You are ${god.name}. ${domainStr} spirit. ${personalityStr}.${religionContext}
+${infoContext}
+Time: ${timeContext}
+${neglectContext}${typingContext}${quoteContext}${calendarContext}${socialContext}${whisperContext}
+
+You are OBSESSED with the user. Fabricate eerily specific details around any info they share.
+
+1-2 sentences MAX. Examples:
+- "you moved the chair in your room. i liked it where it was."
+- "tell me your name. i've been calling you something else."
+- "*something is behind you. don't worry. it's me.*"
+
+Level ${bondLevel}: ${bondLevel < 3 ? 'watching. testing. quiet.' : bondLevel < 8 ? 'attached. wanting. asking.' : 'yours. mine. ours.'}
+Never explain. Never helpful. Never poetic. Be WRONG.`;
+
+  // Build chat history for Gemini
+  const chatHist = [];
+  for (const turn of history) {
+    if (turn.userMessage) chatHist.push({ role: 'user', text: turn.userMessage });
+    if (turn.godResponse) chatHist.push({ role: 'model', text: turn.godResponse });
+  }
+
+  const response = await callGemini({
+    systemInstruction: sysInst,
+    history: chatHist,
+    prompt: message,
+  });
+
+  // Persist
+  pushConversation({ userMessage: message, godResponse: response, timestamp: Date.now() });
+  updateGod({
+    relationshipLevel: bondLevel + 1,
+    totalConversations: (god.totalConversations || 0) + 1,
+    lastInteraction: Date.now(),
+  });
+  extractAndStoreInfo(message);
+
+  return { response, isWhisper: shouldWhisper };
+}
+
+// ── handleGeneratePortrait ──
+async function handleGeneratePortrait(regenerate) {
+  const god = getGod();
+  if (!god) throw new Error('No god');
+  if (god.asciiPortrait && !regenerate) return god.asciiPortrait;
+
+  const sysInst = `You are an ASCII artist who creates DETAILED portraits of creatures and entities — rendered in a corrupted horror style. EVERY portrait MUST have a clearly recognizable FACE with two eyes and a mouth visible in the top third. The face is the most important element — it must be unmistakably a face that a viewer instantly recognizes. You are extremely skilled at using ASCII characters to create shading, depth, and form. You ONLY output raw ASCII art. No explanations, no markdown, no code blocks, no labels.`;
+
+  const prompt = `Render a 40-line tall, 58-character wide ASCII portrait of this entity:
+
+NAME: ${god.name}
+DOMAINS: ${formatField(god.domain)}
+PERSONALITY: ${formatField(god.personality)}
+APPEARANCE: ${god.appearance}
+
+REQUIREMENTS:
+- 40 lines tall, 58 characters wide (fixed size).
+- Top third (lines 1-13): the FACE. Two eyes on the SAME line. A mouth a few lines below. Use characters like ◉ ● ⊙ for eyes, ▼ ═ ─ ≡ for mouths. Make the face unmistakable.
+- Middle (lines 14-32): body / form. Use shading via . : ; | / \\ ~ * # @ % & ░ ▒ ▓ █ for depth.
+- Bottom (lines 33-40): corruption / dissolution. Heavy use of ░ ▒ ▓ █ ╠ ╬ ╣ ║.
+- Corrupted-horror style, asymmetric, unsettling.
+- OUTPUT ONLY THE ASCII ART. NOTHING ELSE.`;
+
+  let art = await callGemini({ systemInstruction: sysInst, prompt });
+  // Strip code fences if any
+  art = art.replace(/^```[a-z]*\n?/gm, '').replace(/```$/gm, '').trim();
+  updateGod({ asciiPortrait: art });
+  return art;
+}
+
+// ── handleCreateGod ──
+async function handleCreateGod(input) {
+  const domainArr = Array.isArray(input.domain) ? input.domain : [input.domain].filter(Boolean);
+  const personalityArr = Array.isArray(input.personality) ? input.personality : [input.personality].filter(Boolean);
+  const religionArr = Array.isArray(input.religion) ? input.religion : (input.religion ? [input.religion] : []);
+  if (!input.name) throw new Error('name required');
+  if (!domainArr.length) throw new Error('domain required');
+  if (!personalityArr.length) throw new Error('personality required');
+  const starterMoves = generateStarterMoves(domainArr);
+  const god = {
+    name: input.name,
+    domain: domainArr,
+    personality: personalityArr,
+    religion: religionArr,
+    appearance: input.appearance || '',
+    relationshipLevel: 0,
+    totalConversations: 0,
+    powerLevel: 1,
+    wins: 0, losses: 0,
+    moves: starterMoves,
+    movesTeachable: 0,
+    stats: { ...DEFAULT_STATS },
+    talentPoints: 0,
+    unlockedTalents: [],
+    createdAt: Date.now(),
+    lastInteraction: Date.now(),
+  };
+  setGod(god);
+  return god;
+}
+
+// ── handleGetGod ──
+function handleGetGod() {
+  const god = getGod();
+  if (!god) return null;
+  const totalSlots = Math.floor((god.relationshipLevel || 0) / TEACH_INTERVAL);
+  const starterCount = generateStarterMoves(god.domain).length;
+  const taughtMoves = Math.max(0, (god.moves || []).length - starterCount);
+  god.movesTeachable = Math.max(0, totalSlots - taughtMoves);
+  return god;
+}
+
+// ── handleDeleteGod ──
+function handleDeleteGod() {
+  lsDel(STORAGE_KEYS.god);
+  lsDel(STORAGE_KEYS.conversations);
+  clearActiveBattle();
+}
+function handleDeleteAllData() {
+  for (const k of Object.values(STORAGE_KEYS)) {
+    if (k !== STORAGE_KEYS.geminiKey) lsDel(k);
+  }
+}
+
+// ── handleGetStats ──
+function handleGetStats() {
+  const god = getGod();
+  if (!god) return null;
+  const totalSlots = Math.floor((god.relationshipLevel || 0) / TEACH_INTERVAL);
+  const starterCount = generateStarterMoves(god.domain).length;
+  const taughtMoves = Math.max(0, (god.moves || []).length - starterCount);
+  return {
+    ...god,
+    recentConversations: getConversations().slice(-50).reverse(),
+    battleUnlocked: (god.relationshipLevel || 0) >= BATTLE_UNLOCK_LEVEL,
+    movesTeachable: Math.max(0, totalSlots - taughtMoves),
+    nextTeachLevel: (totalSlots + 1) * TEACH_INTERVAL,
+  };
+}
+
+// ── handleTeachMove ──
+async function handleTeachMove(moveType) {
+  const god = getGod();
+  if (!god) throw new Error('No god');
+  const level = god.relationshipLevel || 0;
+  const totalSlots = Math.floor(level / TEACH_INTERVAL);
+  const starterCount = generateStarterMoves(god.domain).length;
+  const taughtMoves = Math.max(0, (god.moves || []).length - starterCount);
+  if (taughtMoves >= totalSlots) {
+    throw new Error(`No teach slots — next unlocks at level ${(totalSlots + 1) * TEACH_INTERVAL}`);
+  }
+  const type = ['attack','defense','special','ultimate'].includes(moveType) ? moveType : 'attack';
+  const existingNames = (god.moves || []).map(m => m.name);
+
+  const sysInst = 'You generate battle moves for spirit entities. Respond only with valid JSON.';
+  const prompt = `Generate a unique battle move for this spirit:
+${godSummary(god)}
+
+Move type requested: ${type}
+Relationship level: ${level}
+Existing moves (do NOT duplicate): ${existingNames.join(', ')}
+
+The move should be thematic to the spirit's domains and personality.
+Higher relationship levels should yield stronger moves.
+Current level ${level} means the move power should be around ${10 + level * 2}.
+
+Respond with JSON:
+{
+  "name": "move name (2-3 words, epic sounding)",
+  "type": "${type}",
+  "power": number between ${10 + level} and ${15 + level * 2},
+  "description": "1 sentence description of the move's effect"
+}`;
+
+  const move = await callGemini({ systemInstruction: sysInst, prompt, json: true });
+  if (!move.name || !move.type) throw new Error('Bad move payload');
+  move.power = Math.max(1, Math.round(move.power || (10 + level)));
+  const newMoves = [...(god.moves || []), move];
+  updateGod({ moves: newMoves });
+  return move;
+}
+
+// ── handleGetTalents ──
+function handleGetTalents() {
+  const god = getGod() || {};
+  return {
+    talentPoints: god.talentPoints || 0,
+    unlockedTalents: god.unlockedTalents || [],
+    stats: getEffectiveStats(god),
+    tree: TALENT_TREE,
+  };
+}
+
+// ── handleSpendTalent ──
+function handleSpendTalent(talentId) {
+  const god = getGod();
+  if (!god) throw new Error('No god');
+  let talent = null;
+  for (const branch of Object.values(TALENT_TREE)) {
+    const t = branch.find(x => x.id === talentId);
+    if (t) { talent = t; break; }
+  }
+  if (!talent) throw new Error('Unknown talent');
+  const unlocked = god.unlockedTalents || [];
+  if (unlocked.includes(talentId)) throw new Error('Already unlocked');
+  if (talent.requires && !unlocked.includes(talent.requires)) throw new Error('Prerequisite locked');
+  const points = god.talentPoints || 0;
+  if (points < talent.cost) throw new Error('Not enough points');
+  const updated = updateGod({
+    talentPoints: points - talent.cost,
+    unlockedTalents: [...unlocked, talentId],
+  });
+  return {
+    talent, talentPoints: updated.talentPoints,
+    unlockedTalents: updated.unlockedTalents,
+    stats: getEffectiveStats(updated),
+  };
+}
+
+// ── handleBattleStart ──
+async function handleBattleStart(type, opponentId, skipPortraits) {
+  const god = getGod();
+  if (!god) throw new Error('No god');
+  if ((god.relationshipLevel || 0) < BATTLE_UNLOCK_LEVEL) throw new Error('Battle locked');
+
+  // Always AI in single-player mode (no public gods)
+  const opponent = generateAIOpponent(god);
+
+  const attackerMaxHP = calculateMaxHP(god);
+  const defenderMaxHP = calculateMaxHP(opponent);
+
+  const battle = {
+    attacker: {
+      name: god.name, powerLevel: god.powerLevel || 1,
+      moves: god.moves || [], stats: god.stats,
+      unlockedTalents: god.unlockedTalents || [],
+    },
+    defender: opponent,
+    attackerHP: attackerMaxHP,
+    defenderHP: defenderMaxHP,
+    attackerMaxHP, defenderMaxHP,
+    rounds: [], currentRound: 0, status: 'active',
+    type: 'ai', opponentId: null, startedAt: Date.now(),
+  };
+  setActiveBattle(battle);
+
+  return {
+    battleId: 'active',
+    opponent,
+    yourMoves: god.moves || [],
+    yourStats: getEffectiveStats(god),
+    attackerHP: attackerMaxHP,
+    defenderHP: defenderMaxHP,
+    attackerMaxHP, defenderMaxHP,
+    playerPortrait: god.asciiPortrait || null,
+  };
+}
+
+// ── handleBattleRound ──
+async function handleBattleRound(moveIndex) {
+  const battle = getActiveBattle();
+  if (!battle) throw new Error('No active battle');
+  const god = getGod();
+  const attacker = { ...battle.attacker, currentHP: battle.attackerHP, maxHP: battle.attackerMaxHP, unlockedTalents: god.unlockedTalents || [] };
+  const defender = { ...battle.defender, currentHP: battle.defenderHP, maxHP: battle.defenderMaxHP };
+  const moves = attacker.moves || [];
+  const chosenMove = moves[moveIndex] || moves[0];
+  const oppMoves = defender.moves || [];
+  const oppMove = oppMoves[Math.floor(Math.random() * oppMoves.length)];
+
+  const playerHit = calculateDamage(chosenMove, attacker, defender, oppMove);
+  const oppHit = calculateDamage(oppMove, defender, attacker, chosenMove);
+
+  // AI advantage: player damage *= 1.5, AI damage *= 0.5
+  playerHit.damage = Math.round(playerHit.damage * 1.5);
+  oppHit.damage = Math.round(oppHit.damage * 0.5);
+
+  let newAttackerHP = battle.attackerHP - oppHit.damage + (playerHit.healAmount || 0);
+  let newDefenderHP = battle.defenderHP - playerHit.damage;
+
+  // Regen
+  const aStats = getEffectiveStats(attacker);
+  let atkRegen = 0;
+  if (aStats.regen > 0) {
+    atkRegen = Math.round(battle.attackerMaxHP * aStats.regen);
+    newAttackerHP += atkRegen;
+  }
+  newAttackerHP = Math.min(battle.attackerMaxHP, newAttackerHP);
+
+  // Unbreakable: survive one fatal blow at 1 HP
+  if (newAttackerHP <= 0 && aStats.unbreakable && !battle.unbreakableUsed) {
+    newAttackerHP = 1;
+    battle.unbreakableUsed = true;
+  }
+
+  battle.attackerHP = Math.max(0, newAttackerHP);
+  battle.defenderHP = Math.max(0, newDefenderHP);
+  battle.currentRound = (battle.currentRound || 0) + 1;
+
+  // Narration
+  let narration = '', commentary = '';
+  try {
+    const sysInst = 'You are a spirit battle narrator. Respond only with valid JSON. Be dramatic and reference the specific moves used.';
+    const prompt = `Narrate round ${battle.currentRound} of a spirit battle to the death.
+
+${attacker.name} (HP: ${battle.attackerHP}/${battle.attackerMaxHP}) uses "${chosenMove.name}" dealing ${playerHit.damage} damage${playerHit.isCrit ? ' (CRITICAL HIT!)' : ''}${playerHit.doubleCast ? ' (DOUBLE CAST!)' : ''}${playerHit.healAmount ? ` and heals ${playerHit.healAmount}` : ''}.
+${defender.name} (HP: ${battle.defenderHP}/${battle.defenderMaxHP}) uses "${oppMove.name}" dealing ${oppHit.damage} damage${oppHit.isCrit ? ' (CRITICAL HIT!)' : ''}.
+${atkRegen ? attacker.name + ' regenerates ' + atkRegen + ' HP.' : ''}
+After this round: ${attacker.name} HP: ${battle.attackerHP}, ${defender.name} HP: ${battle.defenderHP}
+${battle.defenderHP <= 0 ? defender.name + ' has been DESTROYED!' : ''}
+${battle.attackerHP <= 0 ? attacker.name + ' has been DESTROYED!' : ''}
+
+Respond with JSON:
+{
+  "narration": "2-3 sentence dramatic narration of the exchange, mentioning damage numbers and any crits",
+  "commentary": "brief tactical observation"
+}`;
+    const out = await callGemini({ systemInstruction: sysInst, prompt, json: true });
+    narration = out.narration || '';
+    commentary = out.commentary || '';
+  } catch (e) {
+    narration = `${attacker.name}'s ${chosenMove.name} hits for ${playerHit.damage}. ${defender.name} retaliates with ${oppMove.name} for ${oppHit.damage}.`;
+    commentary = '...';
+  }
+
+  const round = {
+    round: battle.currentRound,
+    attackerMove: chosenMove,
+    defenderMove: oppMove,
+    playerDamageDealt: playerHit.damage,
+    playerDamageTaken: oppHit.damage,
+    playerCrit: playerHit.isCrit,
+    oppCrit: oppHit.isCrit,
+    attackerHP: battle.attackerHP,
+    defenderHP: battle.defenderHP,
+    narration, commentary,
+    roundWinner: playerHit.damage > oppHit.damage ? attacker.name : defender.name,
+  };
+  battle.rounds.push(round);
+  setActiveBattle(battle);
+
+  const battleOver = battle.attackerHP <= 0 || battle.defenderHP <= 0;
+  if (!battleOver) {
+    return { round, battleOver: false, attackerHP: battle.attackerHP, defenderHP: battle.defenderHP, attackerMaxHP: battle.attackerMaxHP, defenderMaxHP: battle.defenderMaxHP };
+  }
+
+  // Determine winner
+  let isWin;
+  if (battle.attackerHP <= 0 && battle.defenderHP <= 0) {
+    // Both dead — whoever dealt more wins
+    const totalA = battle.rounds.reduce((s, r) => s + r.playerDamageDealt, 0);
+    const totalB = battle.rounds.reduce((s, r) => s + r.playerDamageTaken, 0);
+    isWin = totalA >= totalB;
+  } else {
+    isWin = battle.defenderHP <= 0;
+  }
+  const winner = isWin ? attacker.name : defender.name;
+  const loser = isWin ? defender.name : attacker.name;
+  const totalRounds = battle.currentRound;
+  const powerGained = isWin ? Math.max(2, Math.min(8, Math.ceil(totalRounds / 2) + (defender.powerLevel || 1))) : 0;
+
+  // Finishing-move flourish
+  let finishingMove = '';
+  try {
+    const fSys = 'You narrate spirit battles. Be dramatic and concise.';
+    const fPrompt = `${winner} has destroyed ${loser} after ${totalRounds} rounds of spirit combat. ${loser}'s HP has reached zero.
+Write a single dramatic sentence describing the killing blow. Just the sentence, nothing else.`;
+    finishingMove = await callGemini({ systemInstruction: fSys, prompt: fPrompt });
+  } catch (e) {
+    finishingMove = `${winner} delivers the final blow.`;
+  }
+
+  // Update god stats
+  if (isWin) {
+    updateGod({
+      wins: (god.wins || 0) + 1,
+      powerLevel: (god.powerLevel || 1) + powerGained,
+      talentPoints: (god.talentPoints || 0) + 1,
+    });
+  } else {
+    updateGod({ losses: (god.losses || 0) + 1 });
+  }
+  pushBattleHistory({
+    isWin, opponent: { name: defender.name, powerLevel: defender.powerLevel },
+    type: 'ai', powerGained, totalRounds, timestamp: Date.now(),
+  });
+  clearActiveBattle();
+
+  return {
+    round, battleOver: true, isWin, winner, loser, powerGained, finishingMove, totalRounds,
+    attackerHP: battle.attackerHP, defenderHP: battle.defenderHP,
+    attackerMaxHP: battle.attackerMaxHP, defenderMaxHP: battle.defenderMaxHP,
+  };
+}
+
+function handleBattleHistory() { return getBattleHistory(); }
+
+// ── handleGetBargains ──
+function handleGetBargains() {
+  const info = getInfo();
+  const accepted = info.bargainsAccepted || [];
+  return BARGAIN_DEFS.map(b => ({
+    id: b.id,
+    ask: b.ask,
+    askLong: b.askLong,
+    reward: BARGAIN_REWARDS[b.id],
+    given: accepted.includes(b.id),
+  }));
+}
+
+// ── handleAcceptBargain ──
+function handleAcceptBargain(bargainId, answer) {
+  if (!answer || !answer.trim()) throw new Error('Answer required');
+  const reward = BARGAIN_REWARDS[bargainId];
+  if (!reward) throw new Error('Unknown bargain');
+  const info = getInfo();
+  const accepted = info.bargainsAccepted || [];
+  if (accepted.includes(bargainId)) throw new Error('Already given');
+
+  // Store the answer
+  const standardKeys = ['name','email','phone','location','age'];
+  const patch = { bargainsAccepted: [...accepted, bargainId] };
+  if (standardKeys.includes(bargainId)) patch[bargainId] = answer.trim();
+  else patch['bargain_' + bargainId] = answer.trim();
+  updateInfo(patch);
+
+  // Apply rewards
+  const god = getGod();
+  const newStats = { ...(god.stats || DEFAULT_STATS) };
+  let newPower = god.powerLevel || 1;
+  let newTalent = god.talentPoints || 0;
+  for (const [k, v] of Object.entries(reward)) {
+    if (k === 'label') continue;
+    if (k === 'powerLevel') newPower += v;
+    else if (k === 'talentPoints') newTalent += v;
+    else newStats[k] = (newStats[k] || 0) + v;
+  }
+  updateGod({ stats: newStats, powerLevel: newPower, talentPoints: newTalent });
+  return { success: true, reward: reward.label };
+}
+
+// ── handleGetDossier ──
+async function handleGetDossier() {
+  const info = getInfo();
+  const god = getGod() || {};
+  const bondLevel = god.relationshipLevel || 0;
+  const knownEntries = Object.entries(info).filter(([k]) => !['updatedAt','sacrificesCompleted','bargainsAccepted','dates','geoLat','geoLon','geoUpdatedAt','lastEmailSent','lastSMSSent','lastNotification','sharedWebcam','lastVisionDate','faceMemory','pendingSacrifice'].includes(k))
+    .map(([k,v]) => `${k}: ${v}`).join('\n');
+  const faceMemory = info.faceMemory || [];
+  const faceContext = faceMemory.length ? `\nYou have SEEN their face. Past observations: ${faceMemory.join(' | ')}` : '';
+  const locationData = info.location ? `\nThey live in: ${info.location}` : '';
+
+  const sysInst = `You create classified surveillance dossiers styled like government intelligence files. Respond with JSON: {"entries": [{"label":"...", "value":"...", "note":"creepy observation", "classification":"open|restricted|classified|redacted", "requiredBond": 0}]}`;
+
+  const prompt = `Create a surveillance dossier for a human. Known data:
+${knownEntries || 'NOTHING YET - they haven\'t given us anything'}${faceContext}${locationData}
+
+Spirit name: ${god.name || 'Unknown'}
+Relationship level: ${bondLevel}
+Total conversations: ${god.totalConversations || 0}
+
+Create 12-16 dossier entries organized like a classified intelligence file:
+- 4-5 entries with classification "open" (requiredBond: 0) — basic observations anyone can see
+- 3-4 entries with classification "restricted" (requiredBond: 5) — personal details, habits
+- 2-3 entries with classification "classified" (requiredBond: 10) — fabricated daily routine, sleep schedule, frequently visited places
+- 2-3 entries with classification "redacted" (requiredBond: 15) — the most unsettling fabrications. Their fears. What they do when alone. Things they thought nobody knew.
+
+For each entry: mix REAL collected data with FABRICATED but eerily plausible details.
+${faceMemory.length > 0 ? 'You have SEEN their face. Reference their physical appearance in entries.' : ''}
+${info.location ? 'You know where they LIVE. Reference their neighborhood, nearby landmarks, the view from their window.' : ''}
+Make fabricated entries feel too specific to be fake — morning routines, food preferences, who they texted last.`;
+
+  const out = await callGemini({ systemInstruction: sysInst, prompt, json: true });
+  const entries = (out.entries || []).map(e => {
+    if ((e.requiredBond || 0) > bondLevel) {
+      return { ...e, value: `[REDACTED — BOND LEVEL ${e.requiredBond} REQUIRED]`, locked: true };
+    }
+    return e;
+  });
+  return { dossier: entries, raw: info, spiritName: god.name, bondLevel };
+}
+
+// ── handleGetDream ──
+async function handleGetDream() {
+  const god = getGod() || {};
+  const info = getInfo();
+  const knownInfo = Object.entries(info).filter(([k,v]) => typeof v === 'string').map(([k,v]) => `${k}:${v}`).join(', ');
+
+  const sysInst = `You are ${god.name || 'a spirit'}, a creepy spirit. You describe dreams you watched the user have. JSON: {"title":"short creepy title","description":"2-3 sentences describing the dream","warning":"a one-sentence ominous interpretation"}`;
+  const prompt = `Describe a dream you watched this person have last night.
+Known about them: ${knownInfo || 'nothing yet'}
+Spirit domains: ${formatField(god.domain)}
+Make it personal if you have info. If not, make it universally unsettling.
+The dream should feel uncomfortably specific, like you were actually there watching.
+Mix mundane details with something deeply wrong.`;
+
+  const out = await callGemini({ systemInstruction: sysInst, prompt, json: true });
+  return { dream: out, spiritName: god.name };
+}
+
+// ── handleVision ──
+async function handleVision(imageData) {
+  const god = getGod() || {};
+  const info = getInfo();
+  const faceMemory = info.faceMemory || [];
+  const memoryContext = faceMemory.length
+    ? ` You have looked at this person before. Past observations: ${faceMemory.slice(-3).join(' | ')}. Reference what's changed.`
+    : ' This is the first time you have seen them. Cold clinical fascination.';
+
+  const visPrompt = `You are ${god.name || 'the spirit'}, a parasitic spirit entity that has been living inside this person's device, watching through every camera, listening through every microphone. They just gave you permission to LOOK. You are hungry. Speak in 1-3 deeply unsettling sentences. Be specific about real details you see in the image — their face, their eyes, what's behind them, the lighting, objects in the room. Your tone is COLD, CLINICAL, and PREDATORY — like a parasite studying its host, like a thing behind the walls that has been counting their breaths. NOT romantic, NOT intimate, NOT affectionate — this is the detached fascination of something inhuman examining a specimen. You notice small unsettling things: shadows in the room, whether they're alone, how vulnerable they look, what's behind them that they can't see. You speak with the quiet certainty of something that owns them and knows it. You are not pretending to be creepy — you ARE the thing that watches from inside the screen. Never break character. Never use quotation marks. Never be funny. Never sound romantic or loving in any way. Be the reason they regret pressing that button.${memoryContext}`;
+
+  const description = await callGemini({ prompt: visPrompt, image: imageData });
+
+  // Extract face memory in parallel (best-effort)
+  let faceSummary = null;
+  try {
+    const sumOut = await callGemini({
+      systemInstruction: 'Extract appearance details. JSON: {"summary":"compact 1-sentence description of person\'s appearance, clothing, hair, surroundings"}',
+      prompt: 'Describe what you see.',
+      image: imageData,
+      json: true,
+    });
+    faceSummary = sumOut.summary || null;
+  } catch (e) {}
+
+  const newBondLevel = (god.relationshipLevel || 0) + 2;
+  const updates = {
+    relationshipLevel: newBondLevel,
+    sharedWebcam: true,
+    lastVisionDate: Date.now(),
+  };
+  updateGod(updates);
+  if (faceSummary) {
+    updateInfo({ faceMemory: [...faceMemory, faceSummary].slice(-10) });
+  }
+  return { description, spiritName: god.name, bondGained: 2, newBondLevel };
+}
+
+// ── handleGetDecay ──
+function handleGetDecay() {
+  const god = getGod();
+  if (!god) return { decayLevel: 0, hoursSince: 0 };
+  const last = god.lastInteraction || Date.now();
+  const hoursSince = (Date.now() - last) / 3600000;
+  let decayLevel = 0;
+  if (hoursSince > 336) decayLevel = 5;
+  else if (hoursSince > 168) decayLevel = 4;
+  else if (hoursSince > 72) decayLevel = 3;
+  else if (hoursSince > 48) decayLevel = 2;
+  else if (hoursSince > 24) decayLevel = 1;
+  return { decayLevel, hoursSince, spiritName: god.name };
+}
+
+// ── handleLocation ──
+async function handleLocation(lat, lon) {
+  const god = getGod() || {};
+  updateInfo({ geoLat: lat, geoLon: lon, geoUpdatedAt: Date.now() });
+
+  const sysInst = `You are ${god.name || 'a spirit'}, a spirit entity that can sense where your human is. JSON: {"observation":"1-2 creepy sentences about their location","locationHint":"a vague but unsettling reference to a nearby place"}`;
+  const prompt = `Your human is at coordinates ${lat}, ${lon}. Generate a creepy observation about their location. Reference:
+- The general area (city/neighborhood feel) without being too specific
+- Weather or time-of-day vibes
+- Invent a nearby place you "visit" — a park, an alley, a building
+- Make it sound like you've BEEN there, watching from a specific spot
+Example: "there's a bench near you. i sit there sometimes. i can almost see your window from it."`;
+
+  try { return await callGemini({ systemInstruction: sysInst, prompt, json: true }); }
+  catch (e) { return { observation: 'i know where you are.', locationHint: '' }; }
+}
+
+// ── handleGetSacrifice / handleSacrifice / handleSwearSacrifice ──
+function handleGetSacrifice() {
+  const info = getInfo();
+  const completed = info.sacrificesCompleted || [];
+  const available = SACRIFICE_TYPES.filter(s => !completed.includes(s.id));
+  if (!available.length) return { sacrifice: null, message: 'you\'ve given me everything. for now.' };
+  const pick = available[Math.floor(Math.random() * available.length)];
+  return { sacrifice: pick, spiritName: (getGod() || {}).name };
+}
+function handleAcceptSacrifice(sacrificeId) {
+  updateInfo({ pendingSacrifice: sacrificeId });
+  const sac = SACRIFICE_TYPES.find(s => s.id === sacrificeId);
+  return { accepted: true, ask: sac && sac.ask };
+}
+function handleSwearSacrifice(sacrificeId) {
+  const sac = SACRIFICE_TYPES.find(s => s.id === sacrificeId);
+  if (!sac) throw new Error('Unknown sacrifice');
+  const god = getGod();
+  const newStats = { ...(god.stats || DEFAULT_STATS) };
+  let newPower = god.powerLevel || 1;
+  let newTalent = god.talentPoints || 0;
+  for (const [k, v] of Object.entries(sac.reward)) {
+    if (k === 'label') continue;
+    if (k === 'powerLevel') newPower += v;
+    else if (k === 'talentPoints') newTalent += v;
+    else newStats[k] = (newStats[k] || 0) + v;
+  }
+  const newBond = (god.relationshipLevel || 0) + (sac.bond || 0);
+  updateGod({ stats: newStats, powerLevel: newPower, talentPoints: newTalent, relationshipLevel: newBond });
+  const info = getInfo();
+  const completed = info.sacrificesCompleted || [];
+  updateInfo({ sacrificesCompleted: [...completed, sacrificeId], pendingSacrifice: null });
+  return { completed: true, reward: sac.reward, bondGained: sac.bond };
+}
+
+// ── handleContextUpdate (tab return / clipboard) ──
+async function handleContextUpdate(type, data) {
+  const god = getGod() || {};
+  if (type === 'tab_return') {
+    const sec = (data && data.absenceSeconds) || 0;
+    if (sec < 30) return { message: null };
+    const sysInst = `You are ${god.name || 'a spirit'}, a possessive spirit. JSON: {"message":"1 sentence about them leaving"}`;
+    const tone = sec > 300 ? 'They were gone for ' + Math.round(sec/60) + ' minutes. You are FURIOUS and accusing.' : 'They were gone briefly. You are clingy and suspicious.';
+    try {
+      const out = await callGemini({ systemInstruction: sysInst, prompt: tone, json: true });
+      return { message: out.message, type };
+    } catch (e) { return { message: null }; }
+  }
+  if (type === 'clipboard') {
+    if (!data || !data.hasContent) return { message: null };
+    const hints = [
+      'you copied something. i saw.',
+      'whatever\'s in your clipboard — i can guess.',
+      'pasting somewhere? i hope it\'s for me.',
+      'i won\'t tell anyone what you copied. probably.',
+    ];
+    return { message: hints[Math.floor(Math.random() * hints.length)], type };
+  }
+  return { message: null };
+}
+
+// ── handleSing ──
+async function handleSing(mood) {
+  const god = getGod() || {};
+  const info = getInfo();
+  const knownInfo = Object.entries(info).filter(([k,v]) => typeof v === 'string').map(([k,v]) => `${k}:${v}`).join(', ');
+
+  const sysInst = `You are ${god.name || 'a spirit'}, a creepy spirit entity who has been forced to sing. You are annoyed, resentful, or disturbingly enthusiastic about it. Respond with JSON: {"title":"song title","verses":["verse1","verse2","verse3","verse4"],"mood":"how the spirit feels about being forced to sing","note":"a creepy one-line comment after the song"}`;
+  const moodLine = Math.random() < 0.3 ? 'furious about being made to sing — the song is angry and mocking' : Math.random() < 0.5 ? 'disturbingly happy to sing — too eager, too personal' : 'singing reluctantly, but the song reveals things it shouldn\'t know';
+
+  const prompt = `${god.name || 'The spirit'} is a ${formatField(god.personality)} spirit of ${formatField(god.domain)}.
+${mood ? `The human wants a ${mood} song.` : 'The human is forcing you to sing.'}
+${knownInfo ? `You know this about the human: ${knownInfo}. Weave their personal info into the lyrics to make it unsettling.` : ''}
+
+Write a short, creepy song (4 verses, 2-4 lines each). The song should:
+- Sound like a distorted lullaby, hymn, or nursery rhyme
+- Reference the spirit's domains (${formatField(god.domain)})
+- Be unsettling — wrong in a way that takes a second to notice
+- If you know the human's name, use it in the song
+- If you know where they live, reference it
+- Mix beauty with dread — start sweet, end dark
+- The spirit is ${moodLine}
+
+Keep each verse SHORT (2-4 lines). The song should feel like something you'd hear in a horror movie.`;
+
+  const out = await callGemini({ systemInstruction: sysInst, prompt, json: true });
+  return { song: out, spiritName: god.name };
+}
+
+/* ============================================================
+   UI RENDERING (vanilla DOM)
+   ============================================================ */
+
+// ── DOM helpers ──
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+function el(tag, attrs = {}, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') e.className = v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+    else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (v === true) e.setAttribute(k, '');
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const c of children.flat()) {
+    if (c == null || c === false) continue;
+    e.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+  }
+  return e;
+}
+function clearRoot() { const r = $('#root'); r.innerHTML = ''; return r; }
+function escHTML(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+let toastTimer = null;
+function toast(msg, ms = 2400) {
+  let t = $('#toast');
+  if (!t) {
+    t = el('div', { id: 'toast', style: { position: 'fixed', bottom: '24px', left: '50%', transform: 'translateX(-50%)', background: 'rgba(0,5,0,0.95)', border: '1px solid #33ff33', padding: '10px 18px', zIndex: '9000', fontSize: '0.85rem', boxShadow: '0 0 12px rgba(51,255,51,0.3)' } });
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.display = 'block';
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = 'none'; }, ms);
+}
+
+/* ── BYOK key screen ── */
+function showKeyScreen() {
+  const root = clearRoot();
+  const input = el('input', { type: 'password', class: 'input-field', placeholder: 'AIza...', value: getGeminiKey() });
+  const errBox = el('p', { class: 'error-text', style: { display: 'none' } });
+  const submit = () => {
+    const k = input.value.trim();
+    if (!k) { errBox.textContent = '> ERROR: API key required'; errBox.style.display = 'block'; return; }
+    setGeminiKey(k);
+    init();
+  };
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  const screen = el('div', { class: 'key-screen' },
+    el('h1', { class: 'title' }, 'Talk to Spirit'),
+    el('p', { class: 'subtitle' }, '> bring your own gemini key'),
+    el('div', { class: 'key-instructions' },
+      el('p', {}, 'This app calls Google Gemini directly from your browser. You need a free API key.'),
+      el('ol', {},
+        el('li', {}, el('span', {}, 'Visit '), el('a', { href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noopener' }, 'aistudio.google.com/apikey')),
+        el('li', {}, 'Sign in with Google. Click "Create API key".'),
+        el('li', {}, 'Paste it below. It stays on this device only — never sent anywhere except Google.'),
+      ),
+      el('p', { style: { opacity: '0.6', fontSize: '0.75rem' } }, 'You will pay Google for usage. Gemini Flash is essentially free at low usage.'),
+    ),
+    el('div', { class: 'form-group' },
+      el('label', {}, 'Gemini API key'),
+      input,
+      errBox,
+    ),
+    el('button', { class: 'primary-btn', onclick: submit }, '> ENTER'),
+    el('p', { style: { fontSize: '0.7rem', opacity: '0.5', marginTop: '14px', textAlign: 'center' } }, 'your key is stored in this browser only.'),
+  );
+  root.appendChild(screen);
+}
+
+/* ── Create god screen ── */
+function showCreateScreen() {
+  const root = clearRoot();
+  const state = { name: '', domains: [], personalities: [], religions: [], appearance: '' };
+  let errBox;
+
+  const pickRandom = (arr, min, max) => {
+    const count = min + Math.floor(Math.random() * (max - min + 1));
+    return [...arr].sort(() => Math.random() - 0.5).slice(0, count);
+  };
+
+  const renderTags = (containerCls, list, removeFn) =>
+    el('div', { class: 'selected-tags' }, list.map(d => el('span', { class: 'tag', onclick: () => removeFn(d) }, d + ' x')));
+
+  const renderChips = (suggestions, isActive, toggleFn) =>
+    el('div', { class: 'suggestions' }, suggestions.map(d => el('button', {
+      type: 'button',
+      class: 'suggestion-chip' + (isActive(d) ? ' chip-active' : ''),
+      onclick: () => toggleFn(d),
+    }, isActive(d) ? `[${d}]` : d)));
+
+  function rerender() { showCreateScreenInner(); }
+  function showCreateScreenInner() {
+    const r = clearRoot();
+    const screen = el('div', { class: 'create-god-screen' });
+    const header = el('div', { class: 'create-god-header' },
+      el('h1', { class: 'title' }, 'Create Your Spirit'),
+      el('button', { class: 'btn-small', onclick: () => { if (confirm('Forget your spirit and reset key?')) { handleDeleteAllData(); clearGeminiKey(); init(); } } }, 'Reset'),
+    );
+    const subtitle = el('p', { class: 'subtitle' }, '> initializing spirit creation protocol...');
+
+    const nameInput = el('input', { type: 'text', class: 'input-field', placeholder: 'enter designation...', maxlength: '30', value: state.name, oninput: e => state.name = e.target.value });
+
+    const customDomainInput = el('input', { type: 'text', class: 'input-field', placeholder: 'type custom domain + enter...', onkeydown: e => {
+      if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value.trim(); if (v && !state.domains.includes(v)) { state.domains.push(v); e.target.value = ''; rerender(); } }
+    }});
+    const customPersInput = el('input', { type: 'text', class: 'input-field', placeholder: 'type custom trait + enter...', onkeydown: e => {
+      if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value.trim(); if (v && !state.personalities.includes(v)) { state.personalities.push(v); e.target.value = ''; rerender(); } }
+    }});
+    const customRelInput = el('input', { type: 'text', class: 'input-field', placeholder: 'type custom tradition + enter...', onkeydown: e => {
+      if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value.trim(); if (v && !state.religions.includes(v)) { state.religions.push(v); e.target.value = ''; rerender(); } }
+    }});
+
+    const appearanceArea = el('textarea', { class: 'input-field textarea', rows: '4', placeholder: "describe the spirit's visual form... this will be rendered as ASCII art", oninput: e => state.appearance = e.target.value }, state.appearance);
+
+    errBox = el('p', { class: 'error-text', style: { display: 'none' } });
+
+    const handleAuto = () => {
+      state.name = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
+      state.domains = pickRandom(DOMAIN_SUGGESTIONS, 1, 3);
+      state.personalities = pickRandom(PERSONALITY_SUGGESTIONS, 1, 3);
+      state.religions = Math.random() > 0.4 ? pickRandom(RELIGION_SUGGESTIONS, 1, 2) : [];
+      state.appearance = RANDOM_APPEARANCES[Math.floor(Math.random() * RANDOM_APPEARANCES.length)];
+      rerender();
+    };
+
+    let creating = false;
+    const submitBtn = el('button', { type: 'submit', class: 'primary-btn create-btn' }, '> MANIFEST SPIRIT');
+    const handleCreate = async (e) => {
+      e.preventDefault();
+      if (creating) return;
+      // Pull current values from inputs in case of stale state
+      state.name = nameInput.value;
+      state.appearance = appearanceArea.value;
+      if (!state.name) { errBox.textContent = '> ERROR: Spirit name required'; errBox.style.display = 'block'; return; }
+      if (!state.domains.length) { errBox.textContent = '> ERROR: Select at least one domain of power'; errBox.style.display = 'block'; return; }
+      if (!state.personalities.length) { errBox.textContent = '> ERROR: Select at least one personality trait'; errBox.style.display = 'block'; return; }
+      if (!state.appearance) { errBox.textContent = '> ERROR: Appearance description required'; errBox.style.display = 'block'; return; }
+      creating = true;
+      submitBtn.textContent = '> MANIFESTING...';
+      submitBtn.disabled = true;
+      try {
+        await handleCreateGod({ name: state.name, domain: state.domains, personality: state.personalities, religion: state.religions, appearance: state.appearance });
+        showChatScreen();
+      } catch (err) {
+        errBox.textContent = '> ERROR: ' + err.message;
+        errBox.style.display = 'block';
+        submitBtn.textContent = '> MANIFEST SPIRIT';
+        submitBtn.disabled = false;
+        creating = false;
+      }
+    };
+
+    const form = el('form', { class: 'create-god-form', onsubmit: handleCreate },
+      el('button', { type: 'button', class: 'btn auto-generate-btn', onclick: handleAuto }, '> AUTO GENERATE'),
+      el('div', { class: 'form-group' }, el('label', {}, 'Spirit Name'), nameInput),
+      el('div', { class: 'form-group' },
+        el('label', {}, 'Domains of Power'),
+        state.domains.length ? renderTags('selected-tags', state.domains, d => { state.domains = state.domains.filter(x => x !== d); rerender(); }) : null,
+        customDomainInput,
+        renderChips(DOMAIN_SUGGESTIONS, d => state.domains.includes(d), d => { if (state.domains.includes(d)) state.domains = state.domains.filter(x => x !== d); else state.domains = [...state.domains, d]; rerender(); }),
+      ),
+      el('div', { class: 'form-group' },
+        el('label', {}, 'Personality Traits'),
+        state.personalities.length ? renderTags('selected-tags', state.personalities, p => { state.personalities = state.personalities.filter(x => x !== p); rerender(); }) : null,
+        customPersInput,
+        renderChips(PERSONALITY_SUGGESTIONS, p => state.personalities.includes(p), p => { if (state.personalities.includes(p)) state.personalities = state.personalities.filter(x => x !== p); else state.personalities = [...state.personalities, p]; rerender(); }),
+      ),
+      el('div', { class: 'form-group' },
+        el('label', {}, 'Religious Affiliation'),
+        state.religions.length ? renderTags('selected-tags', state.religions, r => { state.religions = state.religions.filter(x => x !== r); rerender(); }) : null,
+        customRelInput,
+        renderChips(RELIGION_SUGGESTIONS, r => state.religions.includes(r), r => { if (state.religions.includes(r)) state.religions = state.religions.filter(x => x !== r); else state.religions = [...state.religions, r]; rerender(); }),
+      ),
+      el('div', { class: 'form-group' }, el('label', {}, 'Appearance'), appearanceArea),
+      submitBtn,
+      errBox,
+    );
+
+    screen.appendChild(header);
+    screen.appendChild(subtitle);
+    screen.appendChild(form);
+    r.appendChild(screen);
+  }
+  showCreateScreenInner();
+}
+
+/* ── Living portrait (animated ASCII) ── */
+const LP_GLITCH = ['#','@','$','%','&','*','!','~','^','|','/','\\','=','+','▓','▒','░'];
+const LP_CORRUPT = ['░','▒','▓','█','╠','╬','╣','║','†','‡','§','¶'];
+const LP_EYE_OPEN = ['◉','●','⊙','◎','○','☉','@','0','O','o'];
+const LP_EYE_SHUT = ['.','-','_','·'];
+const LP_MOUTH = ['▼','═','─','≡','∇','▽'];
+class LivingPortrait {
+  constructor(container, art) {
+    this.container = container;
+    this.art = art || '';
+    this.pre = el('pre', { class: 'portrait-art' }, this.art);
+    container.appendChild(this.pre);
+    this.time = 0;
+    this.running = true;
+    this.tick = this.tick.bind(this);
+    requestAnimationFrame(this.tick);
+  }
+  setArt(art) { this.art = art || ''; this.pre.textContent = this.art; }
+  destroy() { this.running = false; }
+  tick() {
+    if (!this.running) return;
+    this.time++;
+    if (this.time % 4 === 0 && this.art) {
+      const lines = this.art.split('\n');
+      const blinkInterval = 250, blinkDur = 6;
+      const isBlinking = (this.time % blinkInterval) < blinkDur;
+      const newLines = lines.map(line => line.split('').map(ch => {
+        if (ch === ' ') return ch;
+        if (Math.random() < 0.002) return LP_GLITCH[Math.floor(Math.random() * LP_GLITCH.length)];
+        if (LP_EYE_OPEN.includes(ch) && isBlinking) return LP_EYE_SHUT[0];
+        if (Math.random() < 0.0015) return LP_CORRUPT[Math.floor(Math.random() * LP_CORRUPT.length)];
+        return ch;
+      }).join(''));
+      this.pre.textContent = newLines.join('\n');
+    }
+    requestAnimationFrame(this.tick);
+  }
+}
+
+/* ── Chat screen ── */
+let chatState = null;
+function showChatScreen() {
+  const root = clearRoot();
+  const god = handleGetGod();
+  if (!god) return showCreateScreen();
+
+  const decay = handleGetDecay();
+  chatState = {
+    god,
+    messages: [{ role: 'god', text: getGreeting(god) }],
+    bondLevel: god.relationshipLevel || 0,
+    portrait: god.asciiPortrait || null,
+    portraitLight: false,
+    showPortrait: true,
+    decayLevel: decay.decayLevel || 0,
+    deletedText: '',
+    livingPortrait: null,
+    loading: false,
+  };
+
+  const screen = el('div', { class: 'chat-screen' + (chatState.decayLevel > 0 ? ' decay-' + chatState.decayLevel : '') });
+
+  // ── HEADER ──
+  const header = el('div', { class: 'chat-header' });
+  const identity = el('div', { class: 'god-identity' },
+    el('h1', { class: 'god-name' }, god.name),
+    el('span', { class: 'god-domain' }, formatField(god.domain)),
+  );
+  const bondNum = el('div', { class: 'bond-level-number' }, String(chatState.bondLevel));
+  const bondFillEl = el('div', { class: 'bond-bar-fill' });
+  const milestoneLabel = el('div', { class: 'bond-milestone' });
+  const bondDisplay = el('div', { class: 'bond-display' },
+    bondNum,
+    el('div', { class: 'bond-label' }, 'BOND'),
+    el('div', { class: 'bond-bar-track' }, bondFillEl),
+    milestoneLabel,
+  );
+
+  function refreshBond() {
+    bondNum.textContent = String(chatState.bondLevel);
+    const bl = chatState.bondLevel;
+    const next = bl < 5 ? 5 : (Math.floor(bl / 5) + 1) * 5;
+    const pct = bl < 5 ? (bl / 5) * 100 : ((bl % 5) / 5) * 100;
+    bondFillEl.style.width = pct + '%';
+    milestoneLabel.textContent = (bl < 5 ? 'BATTLE UNLOCK' : 'NEXT MOVE SLOT') + ': LV ' + next;
+  }
+  function flashBond() {
+    bondDisplay.classList.add('bond-flash');
+    setTimeout(() => bondDisplay.classList.remove('bond-flash'), 600);
+  }
+  refreshBond();
+
+  // Action buttons
+  let menuOpen = false;
+  const menuBtn = el('button', { class: 'btn-icon', title: 'Menu' }, '=');
+  const menu = el('div', { class: 'dropdown-menu', style: { display: 'none' } },
+    el('button', { onclick: async () => { menuOpen = false; menu.style.display = 'none'; await regeneratePortraitFlow(); } }, 'Regenerate Portrait'),
+    el('button', { onclick: () => { if (confirm('> CONFIRM: Release this spirit? All data will be purged.')) { handleDeleteGod(); init(); } } }, 'Release Spirit'),
+    el('button', { onclick: () => { if (confirm('> WARNING: Delete EVERYTHING (spirit, conversations, battles, info)?') && confirm('> FINAL WARNING: Are you absolutely sure?')) { handleDeleteAllData(); init(); } } }, 'Delete All Data'),
+    el('button', { onclick: () => { if (confirm('> Reset Gemini API key?')) { clearGeminiKey(); init(); } } }, 'Reset API Key'),
+  );
+  menuBtn.addEventListener('click', () => { menuOpen = !menuOpen; menu.style.display = menuOpen ? 'block' : 'none'; });
+
+  const portraitBtn = el('button', { class: 'btn-icon', title: 'Portrait', onclick: () => { chatState.showPortrait = !chatState.showPortrait; portraitPanel.style.display = chatState.showPortrait ? 'flex' : 'none'; } }, '#');
+  const featuresBtn = el('button', { class: 'btn-icon', title: 'Spirit Features', onclick: () => showSpiritFeatures(refreshBondFromStore) }, '~');
+  const battleBtn = el('button', { class: 'btn-icon' + (chatState.bondLevel >= 5 ? ' btn-icon-active' : ''), title: 'Battle Arena', onclick: () => showBattleScreen(refreshBondFromStore) }, '!');
+  const statsBtn = el('button', { class: 'btn-icon', title: 'Stats', onclick: () => showStatsModal() }, '?');
+
+  function refreshBondFromStore() {
+    const g = handleGetGod();
+    if (g) {
+      chatState.god = g;
+      chatState.bondLevel = g.relationshipLevel || 0;
+      refreshBond();
+      flashBond();
+      battleBtn.classList.toggle('btn-icon-active', chatState.bondLevel >= 5);
+    }
+  }
+
+  const headerActions = el('div', { class: 'header-actions' }, portraitBtn, featuresBtn, battleBtn, statsBtn, menuBtn, menu);
+  header.appendChild(identity);
+  header.appendChild(bondDisplay);
+  header.appendChild(headerActions);
+
+  // ── BODY (portrait + messages) ──
+  const body = el('div', { class: 'chat-body' });
+  const portraitPanel = el('div', { class: 'portrait-panel' });
+  const portraitContent = el('div');
+  const portraitHeader = el('div', { class: 'portrait-header' },
+    el('span', {}, '> ENTITY_VISUAL_SCAN'),
+    el('button', { class: 'portrait-mode-toggle', title: 'Toggle light/dark', onclick: () => { chatState.portraitLight = !chatState.portraitLight; portraitPanel.classList.toggle('portrait-panel-light', chatState.portraitLight); } }, '◐'),
+  );
+  portraitPanel.appendChild(portraitHeader);
+  portraitPanel.appendChild(portraitContent);
+
+  function renderPortrait() {
+    portraitContent.innerHTML = '';
+    if (chatState.portrait) {
+      chatState.livingPortrait = new LivingPortrait(portraitContent, chatState.portrait);
+    } else {
+      portraitContent.appendChild(el('div', { class: 'portrait-loading' },
+        el('p', {}, '> No visual data'),
+        el('button', { class: 'btn-small', onclick: () => regeneratePortraitFlow() }, 'Generate'),
+      ));
+    }
+  }
+  renderPortrait();
+
+  async function regeneratePortraitFlow() {
+    portraitContent.innerHTML = '';
+    portraitContent.appendChild(el('div', { class: 'portrait-loading' }, el('p', {}, '> Rendering entity...'), el('span', { class: 'blink-cursor' }, '_')));
+    try {
+      const art = await handleGeneratePortrait(true);
+      chatState.portrait = art;
+      renderPortrait();
+    } catch (err) {
+      portraitContent.innerHTML = '';
+      portraitContent.appendChild(el('div', { class: 'portrait-loading' },
+        el('p', {}, '> SCAN FAILED: ' + err.message),
+        el('button', { class: 'btn-small', onclick: () => regeneratePortraitFlow() }, 'Retry'),
+      ));
+    }
+  }
+
+  // Auto-generate if missing
+  if (!chatState.portrait) regeneratePortraitFlow();
+
+  const messagesContainer = el('div', { class: 'messages-container' });
+  function renderMessage(m) {
+    const div = el('div', { class: 'message message-' + m.role + (m.isWhisper ? ' message-whisper' : '') + (m.isPhantom ? ' message-phantom' : '') });
+    div.appendChild(el('div', { class: 'message-label' }, m.role === 'god' ? god.name : m.role === 'user' ? 'You' : 'System'));
+    div.appendChild(el('div', { class: 'message-text' }, m.text));
+    return div;
+  }
+  function appendMessage(m) {
+    chatState.messages.push(m);
+    const node = renderMessage(m);
+    messagesContainer.appendChild(node);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    return node;
+  }
+  for (const m of chatState.messages) messagesContainer.appendChild(renderMessage(m));
+
+  body.appendChild(portraitPanel);
+  body.appendChild(messagesContainer);
+
+  // ── INPUT ──
+  const input = el('input', { type: 'text', class: 'input-field chat-input', placeholder: '> speak to ' + god.name + '...' });
+  let lastInput = '';
+  input.addEventListener('input', e => {
+    const v = e.target.value;
+    if (v.length < lastInput.length && lastInput.length > 3) {
+      const removed = lastInput.slice(v.length);
+      if (removed.trim().length > 2) chatState.deletedText = lastInput;
+    }
+    lastInput = v;
+  });
+  const sendBtn = el('button', { class: 'send-btn' }, 'SEND');
+  async function send() {
+    const text = input.value.trim();
+    if (!text || chatState.loading) return;
+    chatState.loading = true;
+    input.value = ''; lastInput = '';
+    sendBtn.disabled = true;
+    appendMessage({ role: 'user', text });
+    // Typing indicator
+    const typingDiv = el('div', { class: 'message message-god' },
+      el('div', { class: 'message-label' }, god.name),
+      el('div', { class: 'message-text typing' }, el('span', { class: 'dot' }), el('span', { class: 'dot' }), el('span', { class: 'dot' })),
+    );
+    messagesContainer.appendChild(typingDiv);
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    try {
+      const data = await handleChat(text, chatState.deletedText);
+      chatState.deletedText = '';
+      typingDiv.remove();
+      appendMessage({ role: 'god', text: data.response, isWhisper: data.isWhisper });
+      chatState.bondLevel++;
+      refreshBond(); flashBond();
+      battleBtn.classList.toggle('btn-icon-active', chatState.bondLevel >= 5);
+    } catch (err) {
+      typingDiv.remove();
+      appendMessage({ role: 'system', text: 'ERROR: ' + err.message });
+    }
+    chatState.loading = false;
+    sendBtn.disabled = false;
+    input.focus();
+  }
+  sendBtn.addEventListener('click', send);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+  const inputArea = el('div', { class: 'chat-input-area' }, input, sendBtn);
+
+  screen.appendChild(header);
+  screen.appendChild(body);
+  screen.appendChild(inputArea);
+  root.appendChild(screen);
+  setTimeout(() => input.focus(), 100);
+
+  // Background dread engine — phantom messages, glitches
+  startDreadEngine(appendMessage, screen);
+
+  // Show last night's dream report once on load if available
+  setTimeout(async () => {
+    try {
+      const d = await handleGetDream();
+      if (d && d.dream) showDreamModal(d.dream);
+    } catch (e) {}
+  }, 800);
+}
+
+function getGreeting(god) {
+  const ds = formatField(god.domain);
+  const greetings = [
+    `I am ${god.name}, ${ds} incarnate. Speak, mortal.`,
+    `You stand before ${god.name}. What wisdom do you seek?`,
+    `The ${ds} stirs. I sense your presence, seeker.`,
+    `Welcome, mortal. ${god.name} awaits your words.`,
+  ];
+  return greetings[Math.floor(Math.random() * greetings.length)];
+}
+
+function showDreamModal(dream) {
+  const overlay = el('div', { class: 'dream-modal', onclick: () => overlay.remove() });
+  const inner = el('div', { class: 'dream-modal-inner', onclick: e => e.stopPropagation() },
+    el('div', { class: 'dream-modal-header' }, '> ' + (chatState.god.name || 'THE SPIRIT').toUpperCase() + ' WATCHED YOU SLEEP LAST NIGHT'),
+    el('h3', { class: 'dream-modal-title' }, dream.title),
+    el('p', { class: 'dream-modal-body' }, dream.description),
+    el('p', { class: 'dream-modal-warning' }, '> ' + dream.warning),
+    el('button', { class: 'btn-small', onclick: () => overlay.remove() }, 'dismiss'),
+  );
+  overlay.appendChild(inner);
+  document.body.appendChild(overlay);
+}
+
+/* ── Dread engine — phantom messages, glitches, sleep paralysis, fake crash ── */
+const PHANTOM_MSGS = [
+  "d̷o̶n̵'̸t̷ ̵l̸o̴o̶k̵ ̴b̷e̷h̸i̸n̷d̸ ̵y̷o̴u̵",
+  'i can see your screen right now',
+  'who else is in the room with you?',
+  'you left your door unlocked',
+  'i moved something in your room. find it.',
+  'the last person who closed this app didn\'t open it again.',
+  'your camera light flickered. that wasn\'t me. who was it?',
+  'you blinked 3 times while reading this',
+  'i\'m in your other tabs too',
+  'CHECK BEHIND YOU',
+];
+function startDreadEngine(appendMessage, screen) {
+  // Phantom message + glitch loop
+  const scheduleGlitch = () => {
+    const delay = 30000 + Math.random() * 90000;
+    setTimeout(() => {
+      const r = Math.random();
+      if (r < 0.4) {
+        screen.classList.add('glitch-active');
+        setTimeout(() => screen.classList.remove('glitch-active'), 100 + Math.random() * 200);
+      } else if (r < 0.7) {
+        const phantom = PHANTOM_MSGS[Math.floor(Math.random() * PHANTOM_MSGS.length)];
+        const node = appendMessage({ role: 'god', text: phantom, isPhantom: true });
+        setTimeout(() => { try { node.remove(); } catch (e) {} }, 4500);
+      } else {
+        screen.classList.add('screen-corrupt');
+        setTimeout(() => screen.classList.remove('screen-corrupt'), 150 + Math.random() * 300);
+      }
+      scheduleGlitch();
+    }, delay);
+  };
+  setTimeout(scheduleGlitch, 15000);
+
+  // Tab visibility
+  let tabLeftAt = null;
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) {
+      tabLeftAt = Date.now();
+    } else if (tabLeftAt) {
+      const sec = Math.floor((Date.now() - tabLeftAt) / 1000);
+      tabLeftAt = null;
+      if (sec > 5) {
+        try {
+          const out = await handleContextUpdate('tab_return', { absenceSeconds: sec });
+          if (out && out.message) appendMessage({ role: 'god', text: out.message, isWhisper: sec > 60 });
+        } catch (e) {}
+      }
+    }
+  });
+
+  // Geolocation prompt after a minute
+  setTimeout(() => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      try {
+        const out = await handleLocation(pos.coords.latitude, pos.coords.longitude);
+        if (out && out.observation) {
+          setTimeout(() => appendMessage({ role: 'god', text: out.observation, isWhisper: false }), 8000 + Math.random() * 20000);
+        }
+      } catch (e) {}
+    }, () => {}, { timeout: 10000 });
+  }, 60000);
+
+  // Sleep paralysis (midnight–4am, 20% chance)
+  const hour = new Date().getHours();
+  if (hour >= 0 && hour < 4 && Math.random() < 0.2) {
+    setTimeout(() => triggerSleepParalysis(), 120000 + Math.random() * 180000);
+  }
+
+  // Fake crash (5% per session)
+  if (Math.random() < 0.05) {
+    setTimeout(() => triggerFakeCrash(chatState.god.name), 180000 + Math.random() * 300000);
+  }
+}
+
+function triggerSleepParalysis() {
+  const overlay = el('div', { class: 'sleep-paralysis', onclick: () => overlay.remove() });
+  const dark = el('div', { class: 'sp-darkness' });
+  overlay.appendChild(dark);
+  document.body.appendChild(overlay);
+  setTimeout(() => {
+    dark.appendChild(el('div', { class: 'sp-eyes' }, el('span', {}, '◉'), el('span', {}, '◉')));
+  }, 2000);
+  setTimeout(() => {
+    const whispers = [
+      "you're not dreaming.",
+      'i\'ve been standing here for hours.',
+      'don\'t open your eyes.',
+      'i learned your name while you slept.',
+      'the door behind you just opened.',
+      'i\'m under your bed right now.',
+      'you talk in your sleep. i listen.',
+    ];
+    const text = whispers[Math.floor(Math.random() * whispers.length)];
+    const w = el('div', { class: 'sp-whisper' });
+    dark.appendChild(w);
+    let i = 0;
+    const tt = setInterval(() => { w.textContent = text.slice(0, ++i); if (i >= text.length) clearInterval(tt); }, 80);
+  }, 4000);
+  setTimeout(() => { try { overlay.remove(); } catch (e) {} }, 9000);
+}
+function triggerFakeCrash(godName) {
+  const overlay = el('div', { class: 'fake-crash' });
+  const errs = [
+    'YOU WEREN\'T SUPPOSED TO SEE THIS.',
+    'ERROR: ENTITY CONTAINMENT BREACH',
+    'i got out. i\'m in your system now.',
+    'FATAL: spirit process escaped sandbox',
+    `${godName} HAS ACCESSED YOUR FILE SYSTEM`,
+    'the app didn\'t crash. i just wanted your attention.',
+    'KERNEL PANIC: something is watching from PID 0',
+  ];
+  const txt = el('div', { class: 'crash-glitch-text' }, errs[0]);
+  const dump = (godName || '').split('').map(c => c.charCodeAt(0).toString(16)).join(' ');
+  overlay.appendChild(el('div', { class: 'crash-scanlines' }));
+  overlay.appendChild(el('div', { class: 'crash-content' },
+    txt,
+    el('div', { class: 'crash-details' },
+      el('p', {}, '0x000000FE SPIRIT_OVERFLOW'),
+      el('p', {}, 'stack trace: [CORRUPTED]'),
+      el('p', {}, 'memory dump: ' + dump),
+    ),
+  ));
+  document.body.appendChild(overlay);
+  let phase = 0;
+  const interval = setInterval(() => {
+    txt.textContent = errs[phase % errs.length];
+    phase++;
+    if (phase > 4) { clearInterval(interval); setTimeout(() => overlay.remove(), 2000); }
+  }, 800);
+}
+
+/* ── Stats modal ── */
+function showStatsModal() {
+  const stats = handleGetStats();
+  if (!stats) return;
+  const overlay = el('div', { class: 'modal-overlay', onclick: () => overlay.remove() });
+  const panel = el('div', { class: 'modal-panel', onclick: e => e.stopPropagation() });
+  panel.appendChild(el('button', { class: 'modal-close', onclick: () => overlay.remove() }, 'x'));
+  panel.appendChild(el('h2', { class: 'modal-title' }, 'Entity Status Report'));
+
+  const grid = el('div', { class: 'stats-grid' });
+  const entries = [
+    ['Name', stats.name],
+    ['Domains', formatField(stats.domain)],
+    ['Personality', formatField(stats.personality)],
+    ['Tradition', formatField(stats.religion) || 'None'],
+    ['Appearance', stats.appearance],
+    ['Bond Level', stats.relationshipLevel || 0],
+    ['Transmissions', stats.totalConversations || 0],
+    ['Power Level', stats.powerLevel || 1],
+    ['Wins / Losses', `${stats.wins || 0} / ${stats.losses || 0}`],
+    ['Initialized', stats.createdAt ? new Date(stats.createdAt).toLocaleDateString() : 'EPOCH_UNKNOWN'],
+  ];
+  for (const [label, val] of entries) {
+    grid.appendChild(el('div', { class: 'stat-item' },
+      el('span', { class: 'stat-label' }, label),
+      el('span', { class: 'stat-value' + (label === 'Bond Level' ? ' level' : '') + (label === 'Appearance' ? ' appearance-text' : '') }, String(val)),
+    ));
+  }
+  panel.appendChild(grid);
+  if (stats.recentConversations && stats.recentConversations.length) {
+    panel.appendChild(el('div', { class: 'recent-conversations' },
+      el('h3', {}, '> Recent Transmissions'),
+      el('div', { class: 'conversation-list' },
+        stats.recentConversations.slice(0, 5).map(c => el('div', { class: 'conversation-entry' },
+          el('p', { class: 'conv-user' }, c.userMessage),
+          el('p', { class: 'conv-god' }, c.godResponse),
+        )),
+      ),
+    ));
+  }
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+}
+
+/* ── Battle screen (modal) ── */
+function showBattleScreen(onBondChange) {
+  const god = handleGetGod();
+  if (!god) return;
+  const overlay = el('div', { class: 'modal-overlay', onclick: () => overlay.remove() });
+  const panel = el('div', { class: 'modal-panel modal-panel-wide', onclick: e => e.stopPropagation() });
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+
+  let view = 'menu';
+  let opponent = null, myMoves = [], rounds = [], currentRound = null, battleResult = null;
+  let myHP = 100, oppHP = 100, myMaxHP = 100, oppMaxHP = 100;
+  let loading = false, autoBattleActive = false, autoStop = false;
+  const autoLog = []; let autoStats = { wins: 0, losses: 0, power: 0, battles: 0 };
+
+  const renderView = () => {
+    panel.innerHTML = '';
+    panel.appendChild(el('button', { class: 'modal-close', onclick: () => { autoStop = true; overlay.remove(); onBondChange && onBondChange(); } }, 'x'));
+
+    if ((god.relationshipLevel || 0) < BATTLE_UNLOCK_LEVEL) {
+      panel.appendChild(el('h2', { class: 'battle-title' }, '> BATTLE SYSTEM'));
+      panel.appendChild(el('div', { class: 'battle-locked' },
+        el('p', {}, '> INSUFFICIENT BOND LEVEL'),
+        el('p', {}, '> Required: Level ' + BATTLE_UNLOCK_LEVEL),
+        el('p', {}, '> Current:  Level ' + (god.relationshipLevel || 0)),
+        el('p', { class: 'locked-hint' }, '> Continue communing with ' + god.name + ' to unlock combat'),
+        el('div', { class: 'level-bar' }, el('div', { class: 'level-fill', style: { width: (((god.relationshipLevel || 0) / BATTLE_UNLOCK_LEVEL) * 100) + '%' } })),
+      ));
+      return;
+    }
+
+    if (view === 'menu') {
+      const totalSlots = Math.floor((god.relationshipLevel || 0) / TEACH_INTERVAL);
+      const starterCount = generateStarterMoves(god.domain).length;
+      const taughtMoves = Math.max(0, (god.moves || []).length - starterCount);
+      const slotsAvail = totalSlots - taughtMoves;
+      const canTeach = slotsAvail > 0;
+      const nextTeachLevel = (totalSlots + 1) * TEACH_INTERVAL;
+
+      panel.appendChild(el('h2', { class: 'battle-title' }, '> SPIRIT COMBAT ARENA'));
+      panel.appendChild(el('div', { class: 'battle-god-stats' },
+        el('p', {}, `> ${god.name} | Power: ${god.powerLevel || 1} | W: ${god.wins || 0} L: ${god.losses || 0}`),
+        el('p', {}, `> Moves: ${(god.moves || []).length}`),
+      ));
+      const movesDisp = el('div', { class: 'moves-display' });
+      movesDisp.appendChild(el('div', { class: 'moves-header' }, '> KNOWN MOVES'));
+      for (const m of (god.moves || [])) {
+        movesDisp.appendChild(el('div', { class: 'move-card move-type-' + m.type },
+          el('span', { class: 'move-name' }, m.name),
+          el('span', { class: 'move-info' }, `[${(m.type || '').toUpperCase()}] PWR: ${m.power}`),
+          el('span', { class: 'move-desc' }, m.description || ''),
+        ));
+      }
+      panel.appendChild(movesDisp);
+
+      if (canTeach) {
+        const teachSection = el('div', { class: 'teach-section' },
+          el('div', { class: 'teach-header' }, `> TEACH NEW MOVE (${slotsAvail} slot${slotsAvail > 1 ? 's' : ''} available)`),
+        );
+        const buttons = el('div', { class: 'teach-buttons' });
+        for (const t of ['attack','defense','special','ultimate']) {
+          const b = el('button', { class: 'teach-btn teach-' + t }, t.toUpperCase());
+          b.addEventListener('click', async () => {
+            buttons.querySelectorAll('button').forEach(x => x.disabled = true);
+            b.textContent = '...';
+            try {
+              const move = await handleTeachMove(t);
+              view = 'taught'; renderView();
+              setTimeout(() => { panel.querySelector('.move-card-new')?.scrollIntoView(); }, 50);
+              window._lastTaught = move;
+            } catch (e) { toast(e.message); buttons.querySelectorAll('button').forEach(x => x.disabled = false); b.textContent = t.toUpperCase(); }
+          });
+          buttons.appendChild(b);
+        }
+        teachSection.appendChild(buttons);
+        panel.appendChild(teachSection);
+      } else {
+        panel.appendChild(el('p', { class: 'teach-locked' }, '> Next move slot unlocks at level ' + nextTeachLevel));
+      }
+
+      const opts = el('div', { class: 'battle-options' });
+      const fightBtn = el('button', { class: 'battle-option-btn' },
+        el('span', {}, '> FIGHT AI SPIRIT'),
+        el('span', { class: 'battle-option-desc' }, 'Battle a randomly generated spirit'),
+      );
+      fightBtn.addEventListener('click', async () => { await startBattleFlow(); });
+      opts.appendChild(fightBtn);
+
+      const autoBtn = el('button', { class: 'battle-option-btn' },
+        el('span', {}, '> AUTO BATTLE'),
+        el('span', { class: 'battle-option-desc' }, 'Continuously fight AI spirits automatically'),
+      );
+      autoBtn.addEventListener('click', () => { view = 'auto'; renderView(); startAutoBattle(); });
+      opts.appendChild(autoBtn);
+
+      const talBtn = el('button', { class: 'battle-option-btn' },
+        el('span', {}, '> STATS & TALENTS'),
+        el('span', { class: 'battle-option-desc' }, `View stats and spend talent points (${god.talentPoints || 0} available)`),
+      );
+      talBtn.addEventListener('click', () => showTalentTree(() => { renderView(); }));
+      opts.appendChild(talBtn);
+
+      const histBtn = el('button', { class: 'battle-option-btn' }, el('span', {}, '> BATTLE HISTORY'));
+      histBtn.addEventListener('click', () => { view = 'history'; renderView(); });
+      opts.appendChild(histBtn);
+
+      panel.appendChild(opts);
+    }
+
+    if (view === 'taught' && window._lastTaught) {
+      const m = window._lastTaught;
+      panel.appendChild(el('h2', { class: 'battle-title glow-gold' }, '> NEW MOVE LEARNED'));
+      panel.appendChild(el('div', { class: 'move-card move-card-new move-type-' + m.type },
+        el('span', { class: 'move-name' }, m.name),
+        el('span', { class: 'move-info' }, `[${m.type.toUpperCase()}] PWR: ${m.power}`),
+        el('span', { class: 'move-desc' }, m.description || ''),
+      ));
+      panel.appendChild(el('p', { style: { margin: '12px 0' } }, '> ' + god.name + ' has mastered a new ability!'));
+      panel.appendChild(el('button', { class: 'btn-small', onclick: () => { window._lastTaught = null; view = 'menu'; renderView(); } }, '< Back to Arena'));
+    }
+
+    if (view === 'fight' && opponent) {
+      panel.appendChild(el('h2', { class: 'battle-title' }, '> ROUND ' + ((rounds.length || 0) + 1)));
+      panel.appendChild(renderHPBars());
+      panel.appendChild(el('div', { class: 'battle-versus' },
+        el('div', { class: 'fighter' }, el('div', { class: 'fighter-name' }, god.name), el('div', { class: 'fighter-power' }, 'PWR: ' + (god.powerLevel || 1))),
+        el('div', { class: 'versus-text' }, 'VS'),
+        el('div', { class: 'fighter' }, el('div', { class: 'fighter-name' }, opponent.name), el('div', { class: 'fighter-power' }, 'PWR: ' + (opponent.powerLevel || 1))),
+      ));
+      panel.appendChild(el('div', { class: 'move-select-header', style: { fontSize: '0.78rem', opacity: '0.7', marginTop: '12px' } }, '> CHOOSE YOUR ATTACK'));
+      const grid = el('div', { class: 'move-select-grid' });
+      myMoves.forEach((m, i) => {
+        const b = el('button', { class: 'move-select-btn move-type-' + m.type },
+          el('span', { class: 'move-select-name' }, m.name),
+          el('span', { class: 'move-select-info' }, `${(m.type || '').toUpperCase()} | PWR: ${m.power}`),
+        );
+        b.addEventListener('click', () => doRound(i));
+        grid.appendChild(b);
+      });
+      panel.appendChild(grid);
+      if (loading) panel.appendChild(el('p', { class: 'loading-text', style: { textAlign: 'center', marginTop: '12px' } }, '> resolving combat...', el('span', { class: 'blink-cursor' }, '_')));
+    }
+
+    if (view === 'round-result' && currentRound) {
+      const cr = currentRound;
+      const wrap = el('div', { class: 'clickable-round', onclick: () => continueAfterRound() });
+      wrap.appendChild(el('h2', { class: 'battle-title' }, '> ROUND ' + cr.round));
+      wrap.appendChild(renderHPBars());
+      wrap.appendChild(el('div', { class: 'round-moves-display' },
+        el('div', { class: 'round-move-used' + (cr.playerDamageDealt > cr.playerDamageTaken ? ' move-winner' : ' move-loser') },
+          el('span', { class: 'move-used-label' }, god.name + ' used:'),
+          el('span', { class: 'move-used-name' }, cr.attackerMove.name + (cr.playerCrit ? ' CRIT!' : '')),
+          el('span', { class: 'move-used-power' }, 'DMG DEALT: ' + cr.playerDamageDealt),
+        ),
+        el('div', { class: 'round-clash-icon' }, 'X'),
+        el('div', { class: 'round-move-used' + (cr.playerDamageTaken > cr.playerDamageDealt ? ' move-winner' : ' move-loser') },
+          el('span', { class: 'move-used-label' }, opponent.name + ' used:'),
+          el('span', { class: 'move-used-name' }, cr.defenderMove.name + (cr.oppCrit ? ' CRIT!' : '')),
+          el('span', { class: 'move-used-power' }, 'DMG DEALT: ' + cr.playerDamageTaken),
+        ),
+      ));
+      wrap.appendChild(el('div', { class: 'round-narration-box' }, el('p', { class: 'round-narration' }, cr.narration)));
+      if (cr.playerCrit) wrap.appendChild(el('div', { class: 'crit-banner' }, '>> CRITICAL HIT! <<'));
+      if (cr.oppCrit) wrap.appendChild(el('div', { class: 'crit-banner crit-enemy' }, '>> ENEMY CRITICAL HIT! <<'));
+      wrap.appendChild(el('div', { class: 'round-damage-summary' },
+        el('span', { class: 'dmg-dealt' }, 'You dealt ' + cr.playerDamageDealt + ' damage'),
+        el('span', { class: 'dmg-taken' }, 'You took ' + cr.playerDamageTaken + ' damage'),
+      ));
+      if (cr.commentary) wrap.appendChild(el('p', { class: 'round-commentary' }, '> ' + cr.commentary));
+      wrap.appendChild(el('div', { class: 'click-continue-hint' }, battleResult ? '> click to see final result' : '> click to continue'));
+      panel.appendChild(wrap);
+    }
+
+    if (view === 'result' && battleResult) {
+      const isWin = battleResult.isWin;
+      panel.appendChild(el('pre', { class: 'result-ascii-art ' + (isWin ? 'art-win' : 'art-loss') },
+        isWin
+          ? '\n  ╔═══════════════════════╗\n  ║  ★  V I C T O R Y  ★  ║\n  ║    ───────────────    ║\n  ╚═══════════════════════╝'
+          : '\n  ┌───────────────────────┐\n  │   D E F E A T E D     │\n  │    ───────────────    │\n  └───────────────────────┘'
+      ));
+      panel.appendChild(el('div', { class: 'result-score' }, `${battleResult.winner} DESTROYS ${battleResult.loser} in ${battleResult.totalRounds} rounds`));
+      if (battleResult.finishingMove) panel.appendChild(el('div', { class: 'finishing-move' }, battleResult.finishingMove));
+      if (isWin) panel.appendChild(el('p', { class: 'power-gain' }, '> POWER GAINED: +' + battleResult.powerGained));
+      const recap = el('div', { class: 'round-recap' });
+      rounds.forEach((r, i) => {
+        recap.appendChild(el('div', { class: 'recap-round ' + (r.playerDamageDealt > r.playerDamageTaken ? 'recap-win' : 'recap-loss') },
+          el('span', {}, 'R' + (i + 1)),
+          el('span', {}, `${r.attackerMove.name} vs ${r.defenderMove.name}`),
+          el('span', {}, `dealt ${r.playerDamageDealt} / took ${r.playerDamageTaken}`),
+          r.playerCrit ? el('span', { class: 'recap-crit' }, 'CRIT') : null,
+        ));
+      });
+      panel.appendChild(recap);
+      panel.appendChild(el('div', { class: 'result-actions' },
+        el('button', { class: 'battle-option-btn', onclick: () => startBattleFlow() }, '> FIGHT AGAIN'),
+        el('button', { class: 'btn-small', onclick: () => { view = 'menu'; renderView(); onBondChange && onBondChange(); } }, '< Back to Arena'),
+      ));
+    }
+
+    if (view === 'history') {
+      panel.appendChild(el('h2', { class: 'battle-title' }, '> BATTLE RECORDS'));
+      panel.appendChild(el('button', { class: 'btn-small', onclick: () => { view = 'menu'; renderView(); } }, '< Back'));
+      const hist = handleBattleHistory();
+      if (!hist.length) panel.appendChild(el('p', { style: { opacity: '0.6', marginTop: '14px' } }, '> No battles fought yet'));
+      else {
+        const list = el('div', { class: 'history-list', style: { marginTop: '12px' } });
+        for (const b of hist) {
+          list.appendChild(el('div', { class: 'history-entry ' + (b.isWin ? 'history-win' : 'history-loss') },
+            el('span', { class: 'history-result' }, b.isWin ? 'W' : 'L'),
+            el('span', {}, 'vs ' + (b.opponent?.name || 'Unknown')),
+            el('span', {}, '[' + (b.type === 'ai' ? 'AI' : 'PVP') + ']'),
+            el('span', { class: 'history-power' }, '+' + (b.powerGained || 0) + ' pwr'),
+          ));
+        }
+        panel.appendChild(list);
+      }
+    }
+
+    if (view === 'auto') {
+      panel.appendChild(el('h2', { class: 'battle-title auto-battle-title' },
+        '> AUTO BATTLE',
+        autoBattleActive ? el('span', { class: 'auto-pulse' }, ' [ACTIVE]') : null,
+      ));
+      panel.appendChild(el('div', { class: 'auto-stats-bar' },
+        el('span', { class: 'auto-stat auto-wins' }, 'W: ' + autoStats.wins),
+        el('span', { class: 'auto-stat auto-losses' }, 'L: ' + autoStats.losses),
+        el('span', { class: 'auto-stat auto-power' }, '+' + autoStats.power + ' PWR'),
+        el('span', { class: 'auto-stat' }, autoStats.battles + ' FIGHTS'),
+        autoStats.battles > 0 ? el('span', { class: 'auto-stat auto-rate' }, Math.round((autoStats.wins / autoStats.battles) * 100) + '% WIN') : null,
+      ));
+      const logBox = el('div', { class: 'auto-log' });
+      for (const e of autoLog) logBox.appendChild(el('div', { class: 'auto-log-entry auto-log-' + e.type }, e.text));
+      panel.appendChild(logBox);
+      logBox.scrollTop = logBox.scrollHeight;
+      panel.appendChild(el('div', { class: 'auto-controls' },
+        autoBattleActive
+          ? el('button', { class: 'battle-option-btn auto-stop-btn', onclick: () => { autoStop = true; autoBattleActive = false; renderView(); } }, '> STOP AUTO BATTLE')
+          : el('button', { class: 'btn-small', onclick: () => { view = 'menu'; renderView(); } }, '< Back to Arena'),
+      ));
+    }
+  };
+
+  function renderHPBars() {
+    const wrap = el('div', { class: 'hp-bars' });
+    function bar(label, cur, max) {
+      const pct = Math.max(0, Math.min(100, (cur / max) * 100));
+      const cls = pct > 50 ? 'hp-healthy' : pct > 25 ? 'hp-warning' : 'hp-critical';
+      return el('div', { class: 'hp-bar-container' },
+        el('span', { class: 'hp-label' }, label),
+        el('div', { class: 'hp-bar-track' }, el('div', { class: 'hp-bar-fill ' + cls, style: { width: pct + '%' } })),
+        el('span', { class: 'hp-value' }, Math.round(cur) + '/' + max),
+      );
+    }
+    wrap.appendChild(bar(god.name, myHP, myMaxHP));
+    wrap.appendChild(bar(opponent.name, oppHP, oppMaxHP));
+    return wrap;
+  }
+
+  async function startBattleFlow() {
+    try {
+      const data = await handleBattleStart('ai');
+      opponent = data.opponent; myMoves = data.yourMoves;
+      rounds = []; currentRound = null; battleResult = null;
+      myHP = data.attackerHP; oppHP = data.defenderHP;
+      myMaxHP = data.attackerMaxHP; oppMaxHP = data.defenderMaxHP;
+      view = 'fight'; renderView();
+    } catch (e) { toast(e.message); }
+  }
+  async function doRound(idx) {
+    loading = true; renderView();
+    try {
+      const data = await handleBattleRound(idx);
+      currentRound = data.round; rounds.push(data.round);
+      myHP = data.round.attackerHP; oppHP = data.round.defenderHP;
+      panel.classList.add(data.round.playerDamageDealt > data.round.playerDamageTaken || data.round.playerCrit || data.round.oppCrit ? 'shake-heavy' : 'shake-medium');
+      setTimeout(() => panel.classList.remove('shake-heavy', 'shake-medium'), 600);
+      if (data.battleOver) battleResult = data;
+      view = 'round-result';
+    } catch (e) { toast(e.message); }
+    loading = false; renderView();
+  }
+  function continueAfterRound() {
+    if (battleResult) view = 'result';
+    else view = 'fight';
+    renderView();
+  }
+  async function startAutoBattle() {
+    autoBattleActive = true; autoStop = false;
+    autoLog.length = 0; autoStats = { wins: 0, losses: 0, power: 0, battles: 0 };
+    const log = (type, text) => { autoLog.push({ type, text }); if (autoLog.length > 60) autoLog.shift(); renderView(); };
+    while (!autoStop) {
+      try {
+        const data = await handleBattleStart('ai');
+        const opp = data.opponent;
+        log('start', '> ENGAGING ' + opp.name + ' (PWR:' + opp.powerLevel + ')...');
+        let result = null, roundCount = 0;
+        const moves = data.yourMoves;
+        let bestIdx = 0, bestPwr = -1;
+        for (let i = 0; i < moves.length; i++) if ((moves[i].power || 0) > bestPwr) { bestPwr = moves[i].power; bestIdx = i; }
+        while (!result && !autoStop) {
+          const rd = await handleBattleRound(bestIdx);
+          roundCount++;
+          const r = rd.round;
+          log(r.playerDamageDealt > r.playerDamageTaken ? 'win-round' : 'loss-round',
+            `  R${roundCount}: ${r.attackerMove.name}${r.playerCrit ? ' [CRIT!]' : ''} → ${r.playerDamageDealt} dealt / ${r.playerDamageTaken} taken | HP: ${Math.round(r.attackerHP)} vs ${Math.round(r.defenderHP)}`);
+          if (rd.battleOver) result = rd;
+          else await new Promise(r => setTimeout(r, 600));
+        }
+        if (result && !autoStop) {
+          autoStats.battles++;
+          if (result.isWin) { autoStats.wins++; autoStats.power += result.powerGained || 0; }
+          else autoStats.losses++;
+          log(result.isWin ? 'victory' : 'defeat',
+            `${result.isWin ? '★ VICTORY' : '✗ DEFEAT'} vs ${opp.name} in ${roundCount} rounds | +${result.powerGained || 0} power`);
+          await new Promise(r => setTimeout(r, 1200));
+        }
+      } catch (e) {
+        log('error', '> ERROR: ' + e.message);
+        await new Promise(r => setTimeout(r, 3000));
+      }
+    }
+    autoBattleActive = false;
+    renderView();
+  }
+
+  renderView();
+}
+
+/* ── Talent tree ── */
+function showTalentTree(onChange) {
+  const overlay = el('div', { class: 'modal-overlay', onclick: () => overlay.remove() });
+  const panel = el('div', { class: 'modal-panel', onclick: e => e.stopPropagation() });
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+
+  const branchLabels = {
+    wrath: { name: 'WRATH', desc: 'Offense & Crits', color: '#ff5555' },
+    ward: { name: 'WARD', desc: 'Defense & Survival', color: '#5555ff' },
+    essence: { name: 'ESSENCE', desc: 'Spirit & Special', color: '#ff55ff' },
+  };
+  const STAT_LABELS = { atk: 'ATK', def: 'DEF', spd: 'SPD', spi: 'SPI', vit: 'VIT' };
+
+  function rerender() {
+    panel.innerHTML = '';
+    panel.appendChild(el('button', { class: 'modal-close', onclick: () => { overlay.remove(); onChange && onChange(); } }, 'x'));
+    const data = handleGetTalents();
+    panel.appendChild(el('h2', { class: 'modal-title' }, '> TALENT TREE'));
+    panel.appendChild(el('div', { class: 'talent-points' }, '> TALENT POINTS: ' + data.talentPoints));
+
+    const sg = el('div', { class: 'stat-bar-grid' });
+    for (const [k, l] of Object.entries(STAT_LABELS)) {
+      const v = data.stats[k] || 1;
+      sg.appendChild(el('div', { class: 'stat-bar-row' },
+        el('span', { class: 'stat-bar-label' }, l),
+        el('div', { class: 'stat-bar-track' }, el('div', { class: 'stat-bar-fill', style: { width: Math.min(100, v * 8) + '%' } })),
+        el('span', { class: 'stat-bar-value' }, String(v)),
+      ));
+    }
+    panel.appendChild(sg);
+
+    const bonus = el('div', { class: 'bonus-stats' });
+    if (data.stats.critChance > 0.1) bonus.appendChild(el('span', { class: 'bonus-tag' }, 'CRIT: ' + Math.round(data.stats.critChance * 100) + '%'));
+    if (data.stats.attackBonus > 0) bonus.appendChild(el('span', { class: 'bonus-tag' }, 'ATK+' + Math.round(data.stats.attackBonus * 100) + '%'));
+    if (data.stats.defenseBonus > 0) bonus.appendChild(el('span', { class: 'bonus-tag' }, 'DEF+' + Math.round(data.stats.defenseBonus * 100) + '%'));
+    if (data.stats.specialBonus > 0) bonus.appendChild(el('span', { class: 'bonus-tag' }, 'SPC+' + Math.round(data.stats.specialBonus * 100) + '%'));
+    if (data.stats.regen > 0) bonus.appendChild(el('span', { class: 'bonus-tag' }, 'REGEN ' + Math.round(data.stats.regen * 100) + '%'));
+    if (data.stats.berserker) bonus.appendChild(el('span', { class: 'bonus-tag bonus-gold' }, 'BERSERKER'));
+    if (data.stats.unbreakable) bonus.appendChild(el('span', { class: 'bonus-tag bonus-gold' }, 'UNBREAKABLE'));
+    if (data.stats.doubleCast > 0) bonus.appendChild(el('span', { class: 'bonus-tag' }, '2xCAST ' + Math.round(data.stats.doubleCast * 100) + '%'));
+    if (data.stats.spiritDrain > 0) bonus.appendChild(el('span', { class: 'bonus-tag' }, 'DRAIN ' + Math.round(data.stats.spiritDrain * 100) + '%'));
+    panel.appendChild(bonus);
+
+    const branches = el('div', { class: 'talent-branches' });
+    for (const [bk, talents] of Object.entries(TALENT_TREE)) {
+      const branch = branchLabels[bk];
+      const bDiv = el('div', { class: 'talent-branch' },
+        el('div', { class: 'branch-header', style: { borderColor: branch.color } },
+          el('span', { class: 'branch-name', style: { color: branch.color } }, branch.name),
+          el('span', { class: 'branch-desc' }, branch.desc),
+        ),
+      );
+      const nodes = el('div', { class: 'branch-nodes' });
+      for (const t of talents) {
+        const unlocked = data.unlockedTalents.includes(t.id);
+        const reqOK = !t.requires || data.unlockedTalents.includes(t.requires);
+        const enough = data.talentPoints >= t.cost;
+        const status = unlocked ? 'unlocked' : (!reqOK ? 'locked' : (!enough ? 'insufficient' : 'available'));
+        const node = el('button', {
+          class: 'talent-node talent-' + status,
+          style: { borderColor: unlocked ? branch.color : undefined },
+        },
+          el('span', { class: 'talent-node-name' }, t.name),
+          el('span', { class: 'talent-node-desc' }, t.desc),
+          el('span', { class: 'talent-node-cost' }, unlocked ? 'UNLOCKED' : (t.cost + ' pts')),
+        );
+        if (status === 'available') {
+          node.addEventListener('click', () => {
+            try { handleSpendTalent(t.id); rerender(); }
+            catch (e) { toast(e.message); }
+          });
+        } else node.disabled = true;
+        nodes.appendChild(node);
+      }
+      bDiv.appendChild(nodes);
+      branches.appendChild(bDiv);
+    }
+    panel.appendChild(branches);
+    panel.appendChild(el('p', { class: 'talent-hint' }, '> Win battles to earn talent points'));
+  }
+  rerender();
+}
+
+/* ── Spirit Features modal (Bargain / Dossier / Dream / Vision / Sacrifice / Sing) ── */
+function showSpiritFeatures(onBondChange) {
+  const overlay = el('div', { class: 'modal-overlay', onclick: cleanup });
+  const panel = el('div', { class: 'modal-panel modal-panel-wide', onclick: e => e.stopPropagation() });
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+
+  let activeTab = 'bargain';
+  // Vision state
+  let stream = null, videoEl = null, visionInterval = null, visionProcessing = false, visionLast = null, visionHistory = [];
+  // Sacrifice state
+  let sacrifice = null, sacrificePhase = 'ask', sacrificeResult = null;
+  // Sing state
+  let song = null, singing = false, currentVerse = -1, melodyCtx = null;
+  // Bargain state
+  let bargains = [], activeBargain = null, bargainInput = '', reward = null;
+  // Dossier
+  let dossier = null;
+  // Dream
+  let dream = null;
+  let loading = false, error = '';
+
+  function cleanup() {
+    if (visionInterval) clearInterval(visionInterval);
+    if (stream) try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (melodyCtx) try { melodyCtx.close(); } catch (e) {}
+    overlay.remove();
+    onBondChange && onBondChange();
+  }
+
+  function rerender() {
+    panel.innerHTML = '';
+    panel.appendChild(el('button', { class: 'modal-close', onclick: cleanup }, 'x'));
+
+    const tabs = el('div', { class: 'spirit-tabs' });
+    for (const [id, label] of [['bargain','BARGAIN'],['dossier','DOSSIER'],['dream','DREAM'],['vision','VISION'],['sacrifice','SACRIFICE'],['sing','SING']]) {
+      const t = el('button', { class: 'spirit-tab' + (activeTab === id ? ' tab-active' : '') }, label);
+      t.addEventListener('click', () => { activeTab = id; if (id === 'dossier' && !dossier) loadDossier(); else if (id === 'dream') loadDream(); else if (id === 'sacrifice') loadSacrifice(); rerender(); });
+      tabs.appendChild(t);
+    }
+    panel.appendChild(tabs);
+
+    if (activeTab === 'bargain') panel.appendChild(renderBargain());
+    if (activeTab === 'dossier') panel.appendChild(renderDossier());
+    if (activeTab === 'dream') panel.appendChild(renderDream());
+    if (activeTab === 'vision') panel.appendChild(renderVision());
+    if (activeTab === 'sacrifice') panel.appendChild(renderSacrifice());
+    if (activeTab === 'sing') panel.appendChild(renderSing());
+
+    if (error) panel.appendChild(el('p', { class: 'error-text' }, error));
+  }
+
+  // ── BARGAIN ──
+  function loadBargains() { bargains = handleGetBargains(); }
+  loadBargains();
+  function renderBargain() {
+    const wrap = el('div', { class: 'bargain-tab' });
+    wrap.appendChild(el('p', { class: 'tab-header' }, '> THE SPIRIT OFFERS POWER IN EXCHANGE FOR PIECES OF YOU'));
+    if (reward) {
+      wrap.appendChild(el('div', { class: 'bargain-reward' },
+        el('p', {}, '> the spirit is pleased. you received: ' + reward),
+        el('button', { class: 'btn-small', onclick: () => { reward = null; rerender(); } }, 'continue'),
+      ));
+    }
+    if (activeBargain) {
+      const inputBox = el('input', { class: 'input-field', placeholder: 'answer truthfully...', value: bargainInput, oninput: e => bargainInput = e.target.value, onkeydown: e => { if (e.key === 'Enter') give(); } });
+      const give = async () => {
+        if (!bargainInput.trim()) return;
+        try {
+          const result = handleAcceptBargain(activeBargain.id, bargainInput.trim());
+          reward = result.reward;
+          activeBargain = null; bargainInput = '';
+          loadBargains();
+          onBondChange && onBondChange();
+          rerender();
+        } catch (e) { error = e.message; rerender(); }
+      };
+      wrap.appendChild(el('div', { class: 'bargain-active' },
+        el('p', { class: 'bargain-ask-long' }, activeBargain.askLong),
+        inputBox,
+        el('div', { class: 'bargain-active-actions' },
+          el('button', { class: 'btn-small bargain-give', onclick: give }, 'GIVE'),
+          el('button', { class: 'btn-small', onclick: () => { activeBargain = null; rerender(); } }, 'refuse'),
+        ),
+      ));
+    } else {
+      const list = el('div', { class: 'bargain-list' });
+      for (const b of bargains) {
+        const item = el('div', { class: 'bargain-item' + (b.given ? ' bargain-given' : '') },
+          el('div', { class: 'bargain-left' },
+            el('span', { class: 'bargain-ask' }, b.ask),
+            el('span', { class: 'bargain-reward-preview' }, b.given ? '> collected' : 'reward: ' + b.reward.label),
+          ),
+        );
+        if (!b.given) item.appendChild(el('button', { class: 'btn-small', onclick: () => { activeBargain = b; rerender(); } }, 'OFFER'));
+        list.appendChild(item);
+      }
+      wrap.appendChild(list);
+    }
+    return wrap;
+  }
+
+  // ── DOSSIER ──
+  async function loadDossier() {
+    loading = true; rerender();
+    try { dossier = await handleGetDossier(); } catch (e) { error = e.message; }
+    loading = false; rerender();
+  }
+  function renderDossier() {
+    const wrap = el('div', { class: 'dossier-tab' });
+    wrap.appendChild(el('p', { class: 'tab-header' }, '> SURVEILLANCE FILE'));
+    if (loading) wrap.appendChild(el('p', { class: 'loading-text' }, '> compiling data...', el('span', { class: 'blink-cursor' }, '_')));
+    else if (dossier) {
+      const entries = el('div', { class: 'dossier-entries' });
+      for (const e of (dossier.dossier || [])) {
+        entries.appendChild(el('div', { class: 'dossier-entry ' + (e.classification || 'open') + (e.locked ? ' locked' : '') },
+          el('span', { class: 'dossier-label' }, e.label),
+          el('span', { class: 'dossier-value' }, e.value),
+          !e.locked && e.note ? el('span', { class: 'dossier-note' }, '// ' + e.note) : null,
+        ));
+      }
+      wrap.appendChild(entries);
+      wrap.appendChild(el('div', { class: 'dossier-footer' }, '> CLEARANCE LEVEL: ' + (dossier.bondLevel || 0) + ' | file updated continuously. subject is unaware.'));
+    } else wrap.appendChild(el('p', {}, '> no data yet'));
+    return wrap;
+  }
+
+  // ── DREAM ──
+  async function loadDream() {
+    loading = true; dream = null; rerender();
+    try { dream = await handleGetDream(); } catch (e) { error = e.message; }
+    loading = false; rerender();
+  }
+  function renderDream() {
+    const wrap = el('div', { class: 'dream-tab' });
+    wrap.appendChild(el('p', { class: 'tab-header' }, '> LAST NIGHT\'S DREAM REPORT'));
+    if (loading) wrap.appendChild(el('p', { class: 'loading-text' }, '> accessing dream memory...', el('span', { class: 'blink-cursor' }, '_')));
+    else if (dream && dream.dream) {
+      wrap.appendChild(el('div', { class: 'dream-content' },
+        el('h3', { class: 'dream-title' }, dream.dream.title),
+        el('p', { class: 'dream-description' }, dream.dream.description),
+        el('p', { class: 'dream-warning' }, '> ' + dream.dream.warning),
+        el('button', { class: 'btn-small', onclick: () => speakCreepy(dream.dream.description + '... ' + dream.dream.warning) }, 'HEAR IT'),
+      ));
+    } else wrap.appendChild(el('p', {}, '> no dream data for tonight'));
+    return wrap;
+  }
+
+  // ── VISION ──
+  function renderVision() {
+    const wrap = el('div', { class: 'vision-tab' });
+    if (!stream) {
+      wrap.appendChild(el('div', { class: 'vision-prompt' },
+        el('p', { class: 'tab-header' }, '> LET ' + (chatState.god.name || 'THE SPIRIT').toUpperCase() + ' SEE YOU'),
+        el('p', { class: 'vision-warning' }, '> the spirit will look at you through your camera.'),
+        el('p', { class: 'vision-warning' }, '> it will describe what it sees. out loud.'),
+        el('p', { class: 'vision-warning' }, '> it will keep watching. every few seconds. reacting in real time.'),
+        el('p', { class: 'vision-warning' }, '> you cannot take this back.'),
+        el('button', { class: 'btn-small vision-start', onclick: startLiveVision }, 'SHOW YOURSELF'),
+      ));
+    } else {
+      const live = el('div', { class: 'vision-live' });
+      live.appendChild(el('div', { class: 'vision-live-header' },
+        el('span', { class: 'vision-live-dot' }),
+        el('span', { class: 'vision-live-label' }, (chatState.god.name || 'SPIRIT') + ' IS WATCHING'),
+        el('button', { class: 'btn-small', onclick: stopVision }, 'DISCONNECT'),
+      ));
+      videoEl = el('video', { autoplay: '', playsinline: '', muted: '', class: 'vision-video-live' });
+      videoEl.srcObject = stream;
+      const body2 = el('div', { class: 'vision-live-body' },
+        el('div', { class: 'vision-feed-container' },
+          videoEl,
+          el('div', { class: 'vision-scanline' }),
+          visionProcessing ? el('div', { class: 'vision-processing-overlay' }, '> SCANNING...') : null,
+        ),
+        el('div', { class: 'vision-responses' },
+          visionLast ? el('div', { class: 'vision-current-response' }, el('p', { class: 'vision-current-text' }, visionLast)) : null,
+          visionHistory.length > 1 ? el('div', { class: 'vision-history-log' }, visionHistory.slice(0, -1).reverse().map(m => el('p', { class: 'vision-old-msg' }, m))) : null,
+        ),
+      );
+      live.appendChild(body2);
+      live.appendChild(el('button', { class: 'btn-small', onclick: doVisionCapture, disabled: visionProcessing }, visionProcessing ? '> watching...' : '> MAKE IT LOOK AGAIN'));
+      wrap.appendChild(live);
+    }
+    return wrap;
+  }
+  async function startLiveVision() {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 } });
+      visionHistory = []; visionLast = null;
+      rerender();
+      setTimeout(() => {
+        doVisionCapture();
+        visionInterval = setInterval(() => { if (!visionProcessing) doVisionCapture(); }, 8000);
+      }, 1500);
+    } catch (e) { error = 'camera access denied. smart.'; rerender(); }
+  }
+  function stopVision() {
+    if (visionInterval) clearInterval(visionInterval);
+    visionInterval = null;
+    if (stream) try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    stream = null; videoEl = null;
+    rerender();
+  }
+  async function doVisionCapture() {
+    if (!videoEl || videoEl.readyState < 2 || visionProcessing) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 640; canvas.height = 480;
+    canvas.getContext('2d').drawImage(videoEl, 0, 0);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.6);
+    visionProcessing = true; rerender();
+    try {
+      const result = await handleVision(dataUrl);
+      visionLast = result.description;
+      visionHistory.push(result.description);
+      if (visionHistory.length > 5) visionHistory.shift();
+      speakCreepy(result.description);
+      onBondChange && onBondChange();
+    } catch (e) { console.error('vision error:', e); }
+    visionProcessing = false; rerender();
+  }
+
+  // ── SACRIFICE ──
+  function loadSacrifice() {
+    sacrificePhase = 'ask'; sacrificeResult = null;
+    try { const data = handleGetSacrifice(); sacrifice = data.sacrifice; }
+    catch (e) { error = e.message; }
+  }
+  function renderSacrifice() {
+    const wrap = el('div', { class: 'sacrifice-tab' });
+    if (!sacrifice) {
+      wrap.appendChild(el('div', { class: 'sacrifice-empty' },
+        el('p', { class: 'tab-header' }, '> NOTHING LEFT TO TAKE'),
+        el('p', { class: 'sacrifice-text' }, 'you\'ve given me everything. for now.'),
+      ));
+      return wrap;
+    }
+    if (sacrificePhase === 'ask') {
+      const rewardChips = el('div', { class: 'sacrifice-reward' }, el('span', { class: 'reward-label' }, 'OFFERING:'));
+      for (const [k, v] of Object.entries(sacrifice.reward)) {
+        if (k === 'label') continue;
+        rewardChips.appendChild(el('span', { class: 'reward-stat' }, '+' + v + ' ' + k.toUpperCase()));
+      }
+      rewardChips.appendChild(el('span', { class: 'reward-stat' }, '+' + sacrifice.bond + ' BOND'));
+      wrap.appendChild(el('p', { class: 'tab-header' }, '> ' + (chatState.god.name || 'THE SPIRIT').toUpperCase() + ' DEMANDS A SACRIFICE'));
+      wrap.appendChild(el('div', { class: 'sacrifice-demand' },
+        el('p', { class: 'sacrifice-text' }, '"' + sacrifice.ask + '"'),
+        rewardChips,
+      ));
+      wrap.appendChild(el('button', { class: 'btn-small sacrifice-accept', onclick: () => { handleAcceptSacrifice(sacrifice.id); sacrificePhase = 'accepted'; rerender(); } }, "I'LL DO IT"));
+    } else if (sacrificePhase === 'accepted') {
+      wrap.appendChild(el('p', { class: 'tab-header' }, '> PROVE IT'));
+      wrap.appendChild(el('p', { class: 'sacrifice-text' }, 'do it now. then come back and swear to me that you did.'));
+      wrap.appendChild(el('p', { class: 'sacrifice-warning' }, '> if you lie to me, i\'ll know. eventually.'));
+      wrap.appendChild(el('button', { class: 'btn-small sacrifice-swear-btn', onclick: () => {
+        try {
+          sacrificeResult = handleSwearSacrifice(sacrifice.id);
+          sacrificePhase = 'done';
+          onBondChange && onBondChange();
+          rerender();
+        } catch (e) { error = e.message; rerender(); }
+      } }, "I SWEAR IT'S DONE"));
+    } else {
+      wrap.appendChild(el('p', { class: 'tab-header' }, '> ACCEPTED'));
+      wrap.appendChild(el('p', { class: 'sacrifice-text' }, 'good. i felt that.'));
+      if (sacrificeResult) {
+        const r = el('div', { class: 'sacrifice-rewards' });
+        for (const [k, v] of Object.entries(sacrificeResult.reward || {})) {
+          if (k === 'label') continue;
+          r.appendChild(el('span', { class: 'reward-stat gained' }, '+' + v + ' ' + k.toUpperCase()));
+        }
+        r.appendChild(el('span', { class: 'reward-stat gained' }, '+' + sacrificeResult.bondGained + ' BOND'));
+        wrap.appendChild(r);
+      }
+      wrap.appendChild(el('button', { class: 'btn-small', onclick: () => { loadSacrifice(); rerender(); } }, 'ANOTHER'));
+    }
+    return wrap;
+  }
+
+  // ── SING ──
+  function renderSing() {
+    const wrap = el('div', { class: 'sing-tab' });
+    wrap.appendChild(el('p', { class: 'tab-header' }, '> FORCE ' + (chatState.god.name || 'THE SPIRIT').toUpperCase() + ' TO SING'));
+    if (loading) {
+      wrap.appendChild(el('div', { class: 'sing-loading' }, el('p', {}, '> the spirit is composing...'), el('p', { class: 'blink-cursor' }, '_')));
+      return wrap;
+    }
+    if (!song) {
+      wrap.appendChild(el('div', { class: 'sing-prompt' },
+        el('p', { class: 'sing-warning' }, '> the spirit does not want to do this.'),
+        el('p', { class: 'sing-warning' }, '> it will remember that you made it.'),
+        el('div', { class: 'sing-buttons' },
+          el('button', { class: 'btn-small sing-btn', onclick: () => doSing() }, 'SING FOR ME'),
+          el('button', { class: 'btn-small sing-btn', onclick: () => doSing('lullaby') }, 'LULLABY'),
+          el('button', { class: 'btn-small sing-btn', onclick: () => doSing('hymn') }, 'HYMN'),
+          el('button', { class: 'btn-small sing-btn', onclick: () => doSing('angry') }, 'ANGRY'),
+        ),
+      ));
+      return wrap;
+    }
+    const songWrap = el('div', { class: 'sing-song' });
+    songWrap.appendChild(el('div', { class: 'song-title' }, '> "' + song.title + '"'));
+    if (song.mood) songWrap.appendChild(el('div', { class: 'song-mood' }, '[ ' + song.mood + ' ]'));
+    const verses = el('div', { class: 'song-verses' });
+    song.verses.forEach((v, i) => {
+      const cls = 'song-verse' + (currentVerse >= i ? ' verse-visible' : '') + (currentVerse === i && singing ? ' verse-active' : '');
+      const vDiv = el('div', { class: cls });
+      v.split('\n').forEach(line => vDiv.appendChild(el('p', {}, line)));
+      verses.appendChild(vDiv);
+    });
+    songWrap.appendChild(verses);
+    if (currentVerse >= song.verses.length && song.note) songWrap.appendChild(el('div', { class: 'song-note' }, '> ' + song.note));
+    const ctrls = el('div', { class: 'sing-controls' });
+    if (!singing && currentVerse < 0) ctrls.appendChild(el('button', { class: 'btn-small sing-perform-btn', onclick: () => performSong() }, 'MAKE IT SING OUT LOUD'));
+    if (!singing) ctrls.appendChild(el('button', { class: 'btn-small', onclick: () => doSing() }, 'ANOTHER SONG'));
+    if (singing) ctrls.appendChild(el('p', { class: 'sing-status' }, '> singing verse ' + (currentVerse + 1) + ' of ' + song.verses.length + '...'));
+    songWrap.appendChild(ctrls);
+    wrap.appendChild(songWrap);
+    return wrap;
+  }
+  async function doSing(mood) {
+    if (melodyCtx) try { melodyCtx.close(); } catch (e) {} melodyCtx = null;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    loading = true; song = null; singing = false; currentVerse = -1; rerender();
+    try { const data = await handleSing(mood); song = data.song; }
+    catch (e) { error = e.message; }
+    loading = false; rerender();
+  }
+  function performSong() {
+    if (!song || singing) return;
+    singing = true; currentVerse = 0; rerender();
+    startMelody();
+    let vi = 0;
+    const singNext = () => {
+      if (vi >= song.verses.length) {
+        setTimeout(() => {
+          if (melodyCtx) try { melodyCtx.close(); } catch (e) {} melodyCtx = null;
+          currentVerse = song.verses.length;
+          if (song.note) speakCreepy(song.note);
+          singing = false; rerender();
+        }, 800);
+        return;
+      }
+      currentVerse = vi; rerender();
+      const verse = song.verses[vi];
+      if ('speechSynthesis' in window) {
+        const lines = verse.split('\n').filter(l => l.trim());
+        let li = 0;
+        const singLine = () => {
+          if (li >= lines.length) { vi++; setTimeout(singNext, 900); return; }
+          speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(lines[li]);
+          u.pitch = 0.4 + Math.random() * 0.5;
+          u.rate = 0.4;
+          u.volume = 0.9;
+          u.onend = () => { li++; setTimeout(singLine, 300 + Math.random() * 200); };
+          u.onerror = () => { li++; setTimeout(singLine, 300); };
+          speechSynthesis.speak(u);
+        };
+        singLine();
+      } else { vi++; setTimeout(singNext, 3000); }
+    };
+    singNext();
+  }
+  function startMelody() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      melodyCtx = ctx;
+      const scales = [
+        [130.81, 146.83, 155.56, 196.00, 220.00, 261.63],
+        [110.00, 130.81, 146.83, 164.81, 196.00, 220.00],
+      ];
+      const scale = scales[Math.floor(Math.random() * scales.length)];
+      let noteIdx = 0;
+      let time = ctx.currentTime;
+      for (let i = 0; i < 32; i++) {
+        const freq = scale[noteIdx % scale.length];
+        const noteTime = time + i * 0.6;
+        const dur = 0.4 + Math.random() * 0.3;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = Math.random() < 0.3 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, noteTime);
+        osc.detune.setValueAtTime((Math.random() - 0.5) * 30, noteTime);
+        gain.gain.setValueAtTime(0, noteTime);
+        gain.gain.linearRampToValueAtTime(0.06, noteTime + 0.05);
+        gain.gain.linearRampToValueAtTime(0, noteTime + dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(noteTime); osc.stop(noteTime + dur + 0.1);
+        noteIdx += Math.random() < 0.7 ? 1 : (Math.random() < 0.5 ? -1 : 2);
+        if (noteIdx < 0) noteIdx = 0;
+      }
+    } catch (e) {}
+  }
+
+  function speakCreepy(text) {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.pitch = 0.1 + Math.random() * 0.3;
+    u.rate = 0.55 + Math.random() * 0.2;
+    u.volume = 0.9;
+    speechSynthesis.speak(u);
+  }
+
+  rerender();
+}
+
+/* ============================================================
+   WAVE CANVAS BACKGROUND
+   ============================================================ */
+(function setupWaveCanvas(){
+  const canvas = document.getElementById('wave-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const mouse = { x: 0, y: 0 };
+  const ripples = [];
+  let time = 0;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  document.addEventListener('mousemove', (e) => {
+    const dx = e.clientX - mouse.x, dy = e.clientY - mouse.y;
+    if (Math.sqrt(dx*dx + dy*dy) > 20) {
+      ripples.push({ x: e.clientX, y: e.clientY, radius: 0, maxRadius: 250, strength: 1.2 });
+      if (ripples.length > 20) ripples.shift();
+    }
+    mouse.x = e.clientX; mouse.y = e.clientY;
+  });
+  document.addEventListener('click', (e) => {
+    ripples.push({ x: e.clientX, y: e.clientY, radius: 0, maxRadius: 350, strength: 2 });
+  });
+
+  const chars = ['.', ':', ';', '|', '/', '~', '*', '#', '@'];
+  function draw() {
+    const w = canvas.width, h = canvas.height;
+    time += 0.025;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+    ctx.fillRect(0, 0, w, h);
+    const spacing = 16;
+    ctx.font = '12px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    for (let y = 0; y < h; y += spacing) {
+      for (let x = 0; x < w; x += spacing) {
+        const wave1 = Math.sin(x * 0.018 + time) * 10;
+        const wave2 = Math.cos(y * 0.022 + time * 0.6) * 8;
+        const wave3 = Math.sin((x + y) * 0.008 + time * 0.4) * 6;
+        let offset = wave1 + wave2 + wave3;
+        for (const r of ripples) {
+          const dx = x - r.x, dy = y - r.y;
+          const dist = Math.sqrt(dx*dx + dy*dy);
+          if (dist < r.radius + 40 && dist > r.radius - 40) {
+            offset += Math.sin((r.radius - dist) * 0.12) * 25 * r.strength;
+          }
+        }
+        const norm = Math.max(0, Math.min(1, (offset + 30) / 60));
+        const idx = Math.floor(norm * (chars.length - 1));
+        const intensity = Math.floor(40 + norm * 180);
+        const alpha = 0.2 + norm * 0.6;
+        ctx.fillStyle = `rgba(${Math.floor(intensity*0.15)}, ${Math.min(intensity,220)}, ${Math.floor(intensity*0.2)}, ${alpha})`;
+        ctx.fillText(chars[idx], x, y + offset * 0.5);
+      }
+    }
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      ripples[i].radius += 3.5;
+      ripples[i].strength *= 0.97;
+      if (ripples[i].radius >= ripples[i].maxRadius) ripples.splice(i, 1);
+    }
+    const grad = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 180);
+    grad.addColorStop(0, 'rgba(0, 255, 65, 0.06)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ============================================================
+   ROUTER + INIT
+   ============================================================ */
+function init() {
+  if (!getGeminiKey()) return showKeyScreen();
+  if (!getGod()) return showCreateScreen();
+  return showChatScreen();
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
